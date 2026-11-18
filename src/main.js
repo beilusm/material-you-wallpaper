@@ -62,6 +62,8 @@ function updateCanvasLayout() {
 function draw() {
   ctx.save();
   try {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.scale(canvas.width / state.targetW, canvas.height / state.targetH);
     renderWallpaper(ctx, state, state.targetW, state.targetH);
   } finally {
@@ -84,12 +86,14 @@ function handleStateChange(needsLayoutResize = false) {
       needsLayout = false;
     }
     draw();
+    mockupManager.updateContrast(state);
     scheduleSave();
   });
 }
 
 setupControls(state, handleStateChange, mockupManager);
 updateCanvasLayout();
+mockupManager.updateContrast(state);
 draw();
 if (restored.error) showToast(restored.error, 3500, 'error');
 else if (restored.source === 'shared') showToast('已载入分享作品', 2000, 'link');
@@ -102,3 +106,9 @@ window.addEventListener('resize', resizePreview);
 window.visualViewport?.addEventListener('resize', resizePreview);
 new ResizeObserver(() => handleStateChange(true)).observe(viewport);
 window.addEventListener('orientationchange', resizePreview);
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  });
+}

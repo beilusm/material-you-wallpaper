@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.js';
+import { readFile } from 'node:fs/promises';
 
 test('unchanged choices do not add undo steps and restored palettes stay selected', async ({ page }) => {
   await page.goto('/');
@@ -75,4 +76,85 @@ test('image copy sends a PNG at the selected dimensions to the native clipboard'
     bitmap.close(); return size;
   }, browserName);
   expect(dimensions).toEqual({ width: 640, height: 480 });
+});
+
+test('mobileRatioBtn swaps dimensions without overwriting custom resolution', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#mobileSettingsBtn').click();
+  await page.locator('#outputWidthInput').fill('3840');
+  await page.locator('#outputHeightInput').fill('2160');
+  await page.locator('#customResolutionForm button[type=submit]').click();
+  await page.locator('#closePanelBtn').click();
+  await page.locator('#mobileRatioBtn').click();
+  await page.locator('#mobileSettingsBtn').click();
+  await expect(page.locator('#outputWidthInput')).toHaveValue('2160');
+  await expect(page.locator('#outputHeightInput')).toHaveValue('3840');
+  await page.locator('#closePanelBtn').click();
+  await page.locator('#mobileRatioBtn').click();
+  await page.locator('#mobileSettingsBtn').click();
+  await expect(page.locator('#outputWidthInput')).toHaveValue('3840');
+  await expect(page.locator('#outputHeightInput')).toHaveValue('2160');
+
+  // Square resolution toggles to mobile portrait
+  await page.locator('#outputWidthInput').fill('2048');
+  await page.locator('#outputHeightInput').fill('2048');
+  await page.locator('#customResolutionForm button[type=submit]').click();
+  await page.locator('#closePanelBtn').click();
+  await page.locator('#mobileRatioBtn').click();
+  await page.locator('#mobileSettingsBtn').click();
+  await expect(page.locator('#outputWidthInput')).toHaveValue('1080');
+  await expect(page.locator('#outputHeightInput')).toHaveValue('2400');
+});
+
+test('downloadWebpBtn downloads a valid webp file', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#outputWidthInput').fill('320');
+  await page.locator('#outputHeightInput').fill('240');
+  await page.locator('#customResolutionForm button[type=submit]').click();
+  const downloading = page.waitForEvent('download');
+  await page.locator('#downloadWebpBtn').click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/\.webp$/);
+  const buffer = await readFile(await download.path());
+  expect(buffer.subarray(0, 4).toString('ascii')).toBe('RIFF');
+  expect(buffer.subarray(8, 12).toString('ascii')).toBe('WEBP');
+});
+
+test('invertColorsBtn inverts wallpaper colors', async ({ page }) => {
+  await page.goto('/');
+  const initialC1 = await page.locator('#color1Input').inputValue();
+  await page.locator('#invertColorsBtn').click();
+  const invertedC1 = await page.locator('#color1Input').inputValue();
+  expect(invertedC1).not.toBe(initialC1);
+  // Undo restores original color
+  await page.locator('#undoBtn').click();
+  expect(await page.locator('#color1Input').inputValue()).toBe(initialC1);
+  // Redo reapplies inverted color
+  await page.locator('#redoBtn').click();
+  expect(await page.locator('#color1Input').inputValue()).toBe(invertedC1);
+
+  await page.keyboard.press('i');
+  await expect(page.locator('#toast')).toContainText('已反转壁纸明暗色调');
+
+  // Shift + themeToggleBtn inverts wallpaper colors as well
+  const beforeShift = await page.locator('#color1Input').inputValue();
+  await page.locator('#themeToggleBtn').click({ modifiers: ['Shift'] });
+  const afterShift = await page.locator('#color1Input').inputValue();
+  expect(afterShift).not.toBe(beforeShift);
+});
+
+test('copyLinuxConfigBtn copies Hyprland swww config to clipboard', async ({ page, context, browserName }) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.evaluate(() => {
+    window.copiedText = null;
+    const orig = navigator.clipboard.writeText.bind(navigator.clipboard);
+    navigator.clipboard.writeText = text => { window.copiedText = text; return orig(text); };
+  });
+  await page.locator('#copyLinuxConfigBtn').click();
+  await expect(page.locator('#toast')).toContainText('已复制 Hyprland / swww');
+  const text = await page.evaluate(() => window.copiedText);
+  expect(text).toContain('swww img');
+  expect(text).toContain('hyprland.conf');
 });

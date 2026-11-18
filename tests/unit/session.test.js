@@ -50,6 +50,14 @@ test('invalid and future share data cannot modify saved artwork', () => {
   }
   assert.throws(() => encodeWallpaper({ ...saved, targetW: 10000, targetH: 10000 }));
   assert.throws(() => encodeWallpaper({ ...saved, hasShadow: 'false' }));
+
+  // Future fields added to version 1 payload are safely ignored for backward compatibility
+  const currentEncoded = encodeWallpaper(saved);
+  const currentArray = JSON.parse(atob(currentEncoded.replaceAll('-', '+').replaceAll('_', '/')));
+  const futureArray = [...currentArray, 'futureFeatureValue', 999];
+  const futureEncoded = btoa(JSON.stringify(futureArray)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  const decoded = decodeWallpaper(futureEncoded);
+  assert.equal(decoded.seed, 8173);
 });
 
 test('invalid saves leave the last valid artwork available for recovery', () => {

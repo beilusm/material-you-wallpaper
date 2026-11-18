@@ -26,6 +26,27 @@ test('SVG preserves enabled gradients and shadows', () => {
   assert.match(svg, /feDropShadow/);
 });
 
+test('SVG grain export uses standard feBlend overlay filter without CSS mix-blend-mode', (t) => {
+  if (typeof OffscreenCanvas !== 'function' && typeof document === 'undefined') {
+    t.skip('Canvas unavailable in Node environment');
+    return;
+  }
+  const svg = generateSVGString({ ...state, grain: 0.15 }, 640, 480);
+  assert.match(svg, /<feBlend[^>]*mode="overlay"/);
+  assert.doesNotMatch(svg, /mix-blend-mode/);
+});
+
+test('non-wave layered modes receive soft micro-gradient background when useGradient is true', () => {
+  const flatScene = createWallpaperScene({ ...state, artMode: 'pebbles', useGradient: false }, 640, 480);
+  assert.equal(typeof flatScene.background, 'string');
+  assert.equal(flatScene.background, state.color2);
+
+  const gradScene = createWallpaperScene({ ...state, artMode: 'pebbles', useGradient: true }, 640, 480);
+  assert.equal(typeof gradScene.background, 'object');
+  assert.equal(gradScene.background.colorA, state.color2);
+  assert.notEqual(gradScene.background.colorB, state.color2);
+});
+
 test('invalid dimensions and state fail explicitly instead of silently drawing', () => {
   for (const dimensions of [[0, 480], [640.5, 480], [20000, 480], [10000, 10000], [NaN, 480]]) {
     assert.throws(() => validateDimensions(...dimensions), RangeError);

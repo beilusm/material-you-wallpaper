@@ -24,13 +24,13 @@ export function generateSVGString(state, width, height) {
     }
     elements.push(`<path d="${pathToSVG(layer.path)}" fill="${fillAttribute(layer.fill, `gradient-${index}`)}"${filter}/>`);
   });
+  let groupFilter = '';
   if (scene.grain > 0.005) {
-    // Only the optional grain is a bitmap; all wallpaper shapes remain vector paths.
     const tile = getNoiseTile(scene.seed).toDataURL('image/png');
-    defs.push(`<pattern id="grain" patternUnits="userSpaceOnUse" width="${NOISE_TILE_SIZE}" height="${NOISE_TILE_SIZE}"><image href="${tile}" width="${NOISE_TILE_SIZE}" height="${NOISE_TILE_SIZE}"/></pattern>`);
-    elements.push(`<rect width="${width}" height="${height}" fill="url(#grain)" opacity="${scene.grain}" style="mix-blend-mode:overlay"/>`);
+    defs.push(`<filter id="grain-filter" filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}" color-interpolation-filters="sRGB"><feImage href="${tile}" xlink:href="${tile}" width="${NOISE_TILE_SIZE}" height="${NOISE_TILE_SIZE}" result="grainTile"/><feTile in="grainTile" result="grainPattern"/><feColorMatrix in="grainPattern" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${scene.grain} 0" result="grainAlpha"/><feBlend in="grainAlpha" in2="SourceGraphic" mode="overlay"/></filter>`);
+    groupFilter = ' filter="url(#grain-filter)"';
   }
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">\n<title>Material You Wallpaper - ${state.artMode}</title>\n<defs>${defs.join('\n')}</defs>\n<g style="isolation:isolate">${elements.join('\n')}</g>\n</svg>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">\n<title>Material You Wallpaper - ${state.artMode}</title>\n<defs>${defs.join('\n')}</defs>\n<g style="isolation:isolate"${groupFilter}>${elements.join('\n')}</g>\n</svg>`;
 }
 
 export function exportToSVGFile(state, width, height, filename) {

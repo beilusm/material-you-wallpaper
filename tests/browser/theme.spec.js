@@ -41,3 +41,27 @@ test('saturated custom colors keep visible theme text and input boundaries reada
     }
   }
 });
+
+test('mockup overlay adapts its contrast and clock visibility to light vs dark wallpaper', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('m'); // Open mockup overlay
+  await expect(page.locator('#mockupOverlay')).toHaveClass(/active/);
+
+  // Default colors are sage: #b2ccc1, #e7f2ed (light background)
+  await expect(page.locator('#mockupOverlay')).toHaveClass(/is-light-bg/);
+  await expect.poll(() => page.locator('.mockup-time').evaluate(el => getComputedStyle(el).color)).toBe('rgb(18, 24, 21)');
+  await expect.poll(() => page.locator('.mockup-app-icon .material-symbols-rounded').first().evaluate(el => getComputedStyle(el).color)).toBe('rgb(18, 24, 21)');
+
+  // Switch to very dark custom colors
+  await page.locator('#color1Input').evaluate(input => {
+    input.value = '#101a14';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await page.locator('#color2Input').evaluate(input => {
+    input.value = '#050a07';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#mockupOverlay')).not.toHaveClass(/is-light-bg/);
+});

@@ -1,0 +1,18 @@
+{
+  "name": "Material You 壁纸工坊",
+  "short_name": "壁纸工坊",
+  "description": "极简 Material You 风格波浪与层叠艺术壁纸生成器",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b1c18",
+  "theme_color": "#1b1c18",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

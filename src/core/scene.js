@@ -36,7 +36,9 @@ export function createWallpaperScene(state, width, height) {
   const layerFill = layer => layer.tone === undefined ? indexFill(layer.colorIndex) : toneFill(layer.tone);
   return {
     width, height,
-    background: state.artMode === 'waves' ? indexFill(0, state.angle + 90) : colors[0],
+    background: state.artMode === 'waves'
+      ? indexFill(0, state.angle + 90)
+      : (state.useGradient ? gradient(colors[0], mixHex(state.color2, state.color1, 0.12), state.angle) : colors[0]),
     layers: builders[state.artMode](state, width, height).map(layer => ({
       path: layer.path, fill: layerFill(layer), shadow: state.hasShadow ? layer.shadow : null
     })),

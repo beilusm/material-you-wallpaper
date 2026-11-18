@@ -1,3 +1,5 @@
+import { relativeLuminance } from '../core/color.js';
+
 /**
  * 桌面与手机小组件模拟层 (Desktop / Mobile Mockup Overlay)
  * 完全遵循 Material 3 设计规范的官方系统组件风格
@@ -35,6 +37,19 @@ export function setupMockupOverlay(wrapper) {
   updateClock();
   setInterval(updateClock, 30000);
 
+  function updateContrast(state) {
+    if (!state?.color1 || !state?.color2) return;
+    try {
+      const lum1 = relativeLuminance(state.color1);
+      const lum2 = relativeLuminance(state.color2);
+      const avgLum = (lum1 + lum2 * 2) / 3;
+      const isLightBg = avgLum > 0.45;
+      overlay.classList.toggle('is-light-bg', isLightBg);
+    } catch {
+      // Keep existing contrast if color parsing fails
+    }
+  }
+
   return {
     toggle(visible) {
       if (visible !== undefined) {
@@ -43,6 +58,7 @@ export function setupMockupOverlay(wrapper) {
         overlay.classList.toggle('active');
       }
       return overlay.classList.contains('active');
-    }
+    },
+    updateContrast
   };
 }

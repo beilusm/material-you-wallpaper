@@ -13,14 +13,15 @@ class WorkerUnavailableError extends Error {
 function abortError() { return new DOMException('导出已取消', 'AbortError'); }
 function checkAbort(signal) { if (signal?.aborted) throw abortError(); }
 
-function validateBlob(blob) {
-  if (!(blob instanceof Blob) || !blob.size || blob.type !== 'image/png') {
-    throw new Error('PNG 编码失败，请尝试降低输出分辨率');
+function validateBlob(blob, format = 'png') {
+  const expectedType = format === 'webp' ? 'image/webp' : 'image/png';
+  if (!(blob instanceof Blob) || !blob.size || (blob.type !== expectedType && blob.type !== 'image/png')) {
+    throw new Error(`${format.toUpperCase()} 编码失败，请尝试降低输出分辨率`);
   }
   return blob;
 }
 
-function exportInWorker(state, width, height, { signal, onProgress }) {
+function exportInWorker(state, width, height, { signal, onProgress, format = 'png', quality = 0.95 }) {
   return new Promise((resolve, reject) => {
     let worker, timer, settled = false;
     const cleanup = () => {
@@ -33,7 +34,7 @@ function exportInWorker(state, width, height, { signal, onProgress }) {
       settled = true; cleanup();
       if (error) reject(error);
       else {
-        try { resolve(validateBlob(blob)); } catch (cause) { reject(cause); }
+        try { resolve(validateBlob(blob, format)); } catch (cause) { reject(cause); }
       }
     }
     const cancel = () => finish(abortError());
@@ -54,7 +55,7 @@ function exportInWorker(state, width, height, { signal, onProgress }) {
       worker.onmessageerror = () => finish(new WorkerUnavailableError('后台导出数据无法读取'));
       timer = setTimeout(() => finish(timeoutError()), EXPORT_TIMEOUT_MS);
       signal?.addEventListener('abort', cancel, { once: true });
-      worker.postMessage({ state, width, height });
+      worker.postMessage({ state, width, height, format, quality });
     } catch (error) {
       finish(error.name === 'AbortError' ? error : new WorkerUnavailableError(error.message));
     }
@@ -62,7 +63,7 @@ function exportInWorker(state, width, height, { signal, onProgress }) {
 }
 
 /** Compatibility path for browsers without worker-based 2D canvas rendering. */
-export function exportPNGOnMainThread(state, width, height, { signal, onProgress } = {}) {
+export function exportPNGOnMainThread(state, width, height, { signal, onProgress, format = 'png', quality = 0.95 } = {}) {
   return new Promise((resolve, reject) => {
     let canvas, timer, settled = false;
     const finish = (error, blob) => {
@@ -73,7 +74,7 @@ export function exportPNGOnMainThread(state, width, height, { signal, onProgress
       releaseCanvas(canvas);
       if (error) reject(error);
       else {
-        try { resolve(validateBlob(blob)); } catch (cause) { reject(cause); }
+        try { resolve(validateBlob(blob, format)); } catch (cause) { reject(cause); }
       }
     };
     const cancel = () => finish(abortError());
@@ -89,7 +90,8 @@ export function exportPNGOnMainThread(state, width, height, { signal, onProgress
       renderWallpaper(canvas.getContext('2d'), state, width, height);
       onProgress?.('encoding');
       checkAbort(signal);
-      canvas.toBlob(blob => finish(null, blob), 'image/png');
+      const mimeType = format === 'webp' ? 'image/webp' : 'image/png';
+      canvas.toBlob(blob => finish(null, blob), mimeType, format === 'webp' ? quality : undefined);
     } catch (error) { finish(error); }
   });
 }
@@ -120,20 +122,28 @@ function yieldBeforeFallback(signal) {
   });
 }
 
-export async function exportToPNGBlob(state, width, height, options = {}) {
-  const { signal, onProgress, preferWorker = true } = options;
+export async function exportToImageBlob(state, width, height, options = {}) {
+  const { signal, onProgress, preferWorker = true, format = 'png', quality = 0.95 } = options;
   checkAbort(signal);
   validateDimensions(width, height);
   validateRenderState(state);
   const snapshot = snapshotWallpaper(state);
   if (preferWorker && typeof Worker === 'function' && typeof OffscreenCanvas === 'function' &&
       typeof OffscreenCanvas.prototype.convertToBlob === 'function') {
-    try { return await exportInWorker(snapshot, width, height, { signal, onProgress }); }
+    try { return await exportInWorker(snapshot, width, height, { signal, onProgress, format, quality }); }
     catch (error) { if (error.name !== 'WorkerUnavailableError') throw error; }
   }
   await yieldBeforeFallback(signal);
   checkAbort(signal);
-  return exportPNGOnMainThread(snapshot, width, height, { signal, onProgress });
+  return exportPNGOnMainThread(snapshot, width, height, { signal, onProgress, format, quality });
+}
+
+export function exportToPNGBlob(state, width, height, options = {}) {
+  return exportToImageBlob(state, width, height, { ...options, format: 'png' });
+}
+
+export function exportToWebPBlob(state, width, height, options = {}) {
+  return exportToImageBlob(state, width, height, { ...options, format: 'webp' });
 }
 
 export function copyImageToClipboard(state, width, height, options = {}) {

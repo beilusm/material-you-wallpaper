@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1b1c18">
+  <meta name="description" content="极简 Material You 风格艺术波浪与多形态壁纸生成工坊">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Material You 壁纸工坊</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="/fonts/fonts.css">
 </head>
 <body>
@@ -151,6 +156,9 @@
           <button class="m3-icon-btn" id="swapColorsBtn" title="交换色彩" aria-label="交换色彩">
             <span class="material-symbols-rounded" aria-hidden="true">swap_horiz</span>
           </button>
+          <button class="m3-icon-btn" id="invertColorsBtn" title="反转色彩明暗 (快捷键: I)" aria-label="反转色彩明暗">
+            <span class="material-symbols-rounded" aria-hidden="true">invert_colors</span>
+          </button>
           <div class="color-picker-item">
             <input aria-label="色调 B" type="color" id="color2Input" value="#e7f2ed">
             <span>色调 B</span>
@@ -180,7 +188,7 @@
 
           <div class="m3-slider-item">
             <div class="m3-slider-label">
-              <label for="curvSlider">形状起伏</label>
+              <label for="curvSlider" id="curvLabel">形状起伏</label>
               <span class="m3-slider-value" id="curvVal">42%</span>
             </div>
             <input type="range" id="curvSlider" min="10" max="90" step="1" value="42">
@@ -188,7 +196,7 @@
 
           <div class="m3-slider-item" id="freqControl">
             <div class="m3-slider-label">
-              <label for="freqSlider">起伏频次</label>
+              <label for="freqSlider" id="freqLabel">起伏频次</label>
               <span class="m3-slider-value" id="freqVal">简约单峰 (1x)</span>
             </div>
             <input type="range" id="freqSlider" min="1" max="3" step="1" value="1">
@@ -261,9 +269,17 @@
           <span class="material-symbols-rounded" aria-hidden="true">download</span>
           <span>下载高清 PNG</span>
         </button>
+        <button class="m3-btn m3-btn-tonal" id="downloadWebpBtn" title="WebP 格式 (体积更小)">
+          <span class="material-symbols-rounded" aria-hidden="true">image</span>
+          <span>WebP</span>
+        </button>
         <button class="m3-btn m3-btn-tonal" id="copyClipboardBtn" title="复制到剪贴板">
           <span class="material-symbols-rounded" aria-hidden="true">content_copy</span>
           <span>复制</span>
+        </button>
+        <button class="m3-btn m3-btn-tonal" id="copyLinuxConfigBtn" title="生成并复制 Linux (Hyprland / swww) 桌面配置">
+          <span class="material-symbols-rounded" aria-hidden="true">terminal</span>
+          <span>Linux 配置</span>
         </button>
         <button class="m3-btn m3-btn-tonal" id="downloadSvgBtn" title="矢量 SVG 格式">
           <span class="material-symbols-rounded" aria-hidden="true">polyline</span>

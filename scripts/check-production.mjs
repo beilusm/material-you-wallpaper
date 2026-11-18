@@ -8,7 +8,11 @@ import { chromium, expect } from '@playwright/test';
 // Serve the real build at a nested path, matching GitHub Pages repository URLs.
 const dist = resolve('dist');
 const mount = '/studio/';
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+const types = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
+  '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.json': 'application/json',
+  '.webp': 'image/webp'
+};
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
   if (!url.pathname.startsWith(mount)) { response.writeHead(404).end(); return; }
@@ -73,6 +77,15 @@ try {
   assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'Downloaded PNG signature');
   assert.equal(png.readUInt32BE(16), 640, 'Downloaded PNG width');
   assert.equal(png.readUInt32BE(20), 480, 'Downloaded PNG height');
+
+  const webpDownload = page.waitForEvent('download');
+  await page.locator('#downloadWebpBtn').click();
+  const wDownload = await webpDownload;
+  assert.equal(wDownload.suggestedFilename(), 'material_you_pebbles_640x480_42.webp');
+  const webp = await readFile(await wDownload.path());
+  assert.equal(webp.subarray(0, 4).toString('ascii'), 'RIFF', 'Downloaded WebP signature');
+  assert.equal(webp.subarray(8, 12).toString('ascii'), 'WEBP', 'Downloaded WebP format');
+
   await page.close(); // Keep only one page alive during local production checks.
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });

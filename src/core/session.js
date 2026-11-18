@@ -19,7 +19,7 @@ export function decodeWallpaper(encoded) {
   let values;
   try { values = JSON.parse(atob(encoded.replaceAll('-', '+').replaceAll('_', '/'))); }
   catch { throw new TypeError('分享链接中的作品数据无法读取'); }
-  if (!Array.isArray(values) || values[0] !== 1 || values.length !== WALLPAPER_KEYS.length + 1) {
+  if (!Array.isArray(values) || values[0] !== 1 || values.length < WALLPAPER_KEYS.length + 1) {
     throw new TypeError('不支持此作品数据版本');
   }
   return validateWallpaperSnapshot(Object.fromEntries(WALLPAPER_KEYS.map((key, index) => [key, values[index + 1]])));

@@ -76,3 +76,19 @@ test('PNG encoding and invalid output dimensions reject with useful errors', asy
   expect(errors[0]).toContain('输出尺寸');
   expect(errors[1]).toContain('PNG 编码失败');
 });
+
+test('SVG exporter uses feBlend overlay filter instead of CSS mix-blend-mode', async ({ page }) => {
+  await page.goto('/');
+  const result = await page.evaluate(async () => {
+    const { generateSVGString } = await import('/src/core/svg-exporter.js');
+    const state = { artMode: 'waves', color1: '#b2ccc1', color2: '#e7f2ed', bandCount: 4,
+      angle: -35, curvature: 0.42, harmonics: 1, hasShadow: false, useGradient: false, grain: 0.15, seed: 42 };
+    const svg = generateSVGString(state, 640, 480);
+    return {
+      hasFeBlend: /<feBlend[^>]*mode="overlay"/.test(svg),
+      hasMixBlendMode: /mix-blend-mode/.test(svg)
+    };
+  });
+  expect(result.hasFeBlend).toBe(true);
+  expect(result.hasMixBlendMode).toBe(false);
+});

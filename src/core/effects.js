@@ -33,6 +33,19 @@ export function applyFilmGrain(ctx, width, height, intensity = 0.08, seed = 42) 
     ctx.globalCompositeOperation = 'overlay';
     const pattern = ctx.createPattern(getNoiseTile(seed), 'repeat');
     if (!pattern) throw new Error('浏览器无法创建颗粒纹理');
+    // Counteract any scaling matrix on the context (e.g. preview scaling)
+    // so physical grain size and density match 1:1 between preview and export.
+    const transform = ctx.getTransform?.();
+    if (transform && typeof pattern.setTransform === 'function') {
+      const scaleX = Math.hypot(transform.a, transform.b) || 1;
+      const scaleY = Math.hypot(transform.c, transform.d) || 1;
+      if (Math.abs(scaleX - 1) > 1e-4 || Math.abs(scaleY - 1) > 1e-4) {
+        const matrix = typeof DOMMatrix !== 'undefined'
+          ? new DOMMatrix().scale(1 / scaleX, 1 / scaleY)
+          : { a: 1 / scaleX, b: 0, c: 0, d: 1 / scaleY, e: 0, f: 0 };
+        pattern.setTransform(matrix);
+      }
+    }
     ctx.fillStyle = pattern;
     ctx.fillRect(0, 0, width, height);
   } finally {

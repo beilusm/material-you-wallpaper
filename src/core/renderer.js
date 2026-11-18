@@ -1,2 +1,2 @@
 export { renderWallpaper } from './canvas-renderer.js';
-export { exportToPNGBlob, copyImageToClipboard } from './png-export.js';
+export { exportToPNGBlob, exportToWebPBlob, exportToImageBlob, copyImageToClipboard } from './png-export.js';

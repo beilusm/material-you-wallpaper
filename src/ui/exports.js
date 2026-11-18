@@ -1,4 +1,4 @@
-import { exportToPNGBlob, copyImageToClipboard } from '../core/renderer.js';
+import { exportToPNGBlob, exportToWebPBlob, copyImageToClipboard } from '../core/renderer.js';
 import { exportToSVGFile } from '../core/svg-exporter.js';
 import { snapshotWallpaper } from '../core/state.js';
 import { downloadBlob } from '../core/download.js';
@@ -6,7 +6,7 @@ import { showToast } from './toast.js';
 
 export function setupExportControls(state) {
   let currentJob = null;
-  const buttons = ['downloadPngBtn', 'downloadSvgBtn', 'copyClipboardBtn', 'quickDownloadBtn', 'mobileDownloadBtn']
+  const buttons = ['downloadPngBtn', 'downloadWebpBtn', 'downloadSvgBtn', 'copyClipboardBtn', 'quickDownloadBtn', 'mobileDownloadBtn']
     .map(id => document.getElementById(id)).filter(Boolean);
   const status = document.getElementById('exportStatus');
   const statusText = document.getElementById('exportStatusText');
@@ -23,7 +23,7 @@ export function setupExportControls(state) {
     status.hidden = false;
     const onProgress = stage => {
       if (currentJob !== job) return;
-      statusText.textContent = stage === 'encoding' ? '正在保存 PNG…' :
+      statusText.textContent = stage === 'encoding' ? '正在保存图片…' :
         `正在生成 ${snapshot.targetW} × ${snapshot.targetH} 壁纸…`;
     };
     try {
@@ -55,6 +55,16 @@ export function setupExportControls(state) {
     });
   }
 
+  function downloadWebP() {
+    return runExport(async (snapshot, options) => {
+      const { targetW: width, targetH: height, artMode, seed } = snapshot;
+      const blob = await exportToWebPBlob(snapshot, width, height, options);
+      if (options.signal.aborted) return;
+      downloadBlob(blob, `material_you_${artMode}_${width}x${height}_${seed}.webp`);
+      showToast(`已成功保存 ${width}×${height} WebP 壁纸！`, 2500, 'check_circle');
+    });
+  }
+
   function downloadSVG() {
     return runExport(snapshot => {
       exportToSVGFile(snapshot, snapshot.targetW, snapshot.targetH);
@@ -71,6 +81,7 @@ export function setupExportControls(state) {
 
   ['downloadPngBtn', 'quickDownloadBtn', 'mobileDownloadBtn'].forEach(id =>
     document.getElementById(id)?.addEventListener('click', downloadPNG));
+  document.getElementById('downloadWebpBtn')?.addEventListener('click', downloadWebP);
   document.getElementById('downloadSvgBtn').addEventListener('click', downloadSVG);
   document.getElementById('copyClipboardBtn').addEventListener('click', copyClipboard);
   cancelBtn.addEventListener('click', () => currentJob?.controller.abort());
@@ -81,5 +92,5 @@ export function setupExportControls(state) {
     container.appendChild(status);
     active?.focus({ preventScroll: true });
   }
-  return { downloadPNG, downloadSVG, copyClipboard, setModalContainer };
+  return { downloadPNG, downloadWebP, downloadSVG, copyClipboard, setModalContainer };
 }

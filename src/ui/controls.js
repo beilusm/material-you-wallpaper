@@ -4,6 +4,7 @@ import { snapshotWallpaper } from '../core/state.js';
 import { validateDimensions, MAX_SEED } from '../core/validation.js';
 import { createShareURL, wallpaperFromHash, browserStorage, saveSession } from '../core/session.js';
 import { applyMaterialTheme } from '../core/monet.js';
+import { rgbToHsl, hslToHex, hexToRgb } from '../core/color.js';
 import { showToast } from './toast.js';
 import { setupExportControls } from './exports.js';
 import { setupPanelControls } from './panel.js';
@@ -41,16 +42,41 @@ export function setupControls(state, onStateChange, mockupManager) {
     onChange: pushHistory => { syncTheme(); commitStateChange(false, pushHistory); }
   });
 
+  function invertHex(hex) {
+    const { r, g, b } = hexToRgb(hex);
+    const { h, s, l } = rgbToHsl(r, g, b);
+    const newL = Math.max(8, Math.min(92, 100 - l));
+    return hslToHex(h, s, newL);
+  }
+
+  function invertWallpaperColors() {
+    state.color1 = invertHex(state.color1);
+    state.color2 = invertHex(state.color2);
+    syncTheme();
+    commitStateChange();
+    showToast('已反转壁纸明暗色调', 1200, 'invert_colors');
+  }
+
+  const invertColorsBtn = document.getElementById('invertColorsBtn');
+  if (invertColorsBtn) {
+    invertColorsBtn.addEventListener('click', invertWallpaperColors);
+  }
+
   // 深浅主题切换 (Material Symbols Rounded 图标切换)
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   const themeIcon = document.getElementById('themeIcon');
   if (themeIcon) {
     themeIcon.textContent = state.isDark ? 'dark_mode' : 'light_mode';
   }
-  themeToggleBtn.addEventListener('click', () => {
+  themeToggleBtn.addEventListener('click', (e) => {
     state.isDark = !state.isDark;
     if (themeIcon) {
       themeIcon.textContent = state.isDark ? 'dark_mode' : 'light_mode';
+    }
+    if (e.shiftKey) {
+      state.color1 = invertHex(state.color1);
+      state.color2 = invertHex(state.color2);
+      commitStateChange();
     }
     syncTheme();
     saveSession(state, browserStorage());
@@ -189,25 +215,23 @@ export function setupControls(state, onStateChange, mockupManager) {
 
   if (mobileRatioBtn) {
     mobileRatioBtn.addEventListener('click', () => {
-      const isCurrentlyPortrait = state.targetH > state.targetW;
-      if (isCurrentlyPortrait) {
-        // 切为横屏 2736×1824
-        state.targetW = 2736;
-        state.targetH = 1824;
-        state.angle = -35;
-        showToast('已切换为电脑横屏 (3:2)', 1200, 'laptop');
-      } else {
-        // 切为竖屏 1080×2400
+      const prevW = state.targetW;
+      const prevH = state.targetH;
+      if (prevW === prevH) {
         state.targetW = 1080;
         state.targetH = 2400;
-        state.angle = -55;
-        showToast('已切换为手机竖屏 (9:20)', 1200, 'smartphone');
+      } else {
+        state.targetW = prevH;
+        state.targetH = prevW;
       }
+      const isPortrait = state.targetH > state.targetW;
+      state.angle = isPortrait ? -55 : -35;
       angleSlider.value = state.angle;
       document.getElementById('angleVal').textContent = `${state.angle}°`;
       updateMobileRatioLabel();
       refreshResGrid();
       commitStateChange(true);
+      showToast(isPortrait ? '已切换为竖屏比例' : '已切换为横屏比例', 1200, isPortrait ? 'smartphone' : 'laptop');
     });
   }
 
@@ -241,20 +265,18 @@ export function setupControls(state, onStateChange, mockupManager) {
     Object.assign(state, snap);
 
     syncModeSelection();
-    colorControls.sync();
     bandSlider.value = state.bandCount;
-    syncModeControls();
     angleSlider.value = state.angle;
     document.getElementById('angleVal').textContent = `${state.angle}°`;
     curvSlider.value = Math.round(state.curvature * 100);
     document.getElementById('curvVal').textContent = `${curvSlider.value}%`;
     freqSlider.value = state.harmonics;
-    syncModeControls();
     grainSlider.value = Math.round(state.grain * 100);
     document.getElementById('grainVal').textContent = `${grainSlider.value}%`;
     document.getElementById('shadowToggle').checked = state.hasShadow;
     document.getElementById('gradientToggle').checked = state.useGradient;
 
+    syncModeControls();
     updateMobileRatioLabel();
     refreshResGrid();
     syncOutputFields();
@@ -291,13 +313,30 @@ export function setupControls(state, onStateChange, mockupManager) {
       arcs: '光环层数', bloom: '花瓣层数', hills: '山峦层数' };
     const extra = { waves: 0, pebbles: 1, topography: 2, arcs: 1, bloom: 1, hills: 1 };
     const freqText = {
-      waves: freqLabels, topography: ['三重起伏', '四重起伏', '五重起伏'],
-      bloom: ['六瓣', '八瓣', '十二瓣'], hills: ['平缓', '起伏', '嶙峋']
+      waves: freqLabels,
+      topography: ['三重起伏', '四重起伏', '五重起伏'],
+      bloom: ['六瓣', '八瓣', '十二瓣'],
+      hills: ['平缓', '起伏', '嶙峋']
+    };
+    const freqTitles = {
+      waves: '起伏频次', topography: '起伏频次',
+      bloom: '花瓣瓣数', hills: '地貌起伏'
+    };
+    const curvTitles = {
+      waves: '流线曲率', pebbles: '鹅卵石曲度', topography: '等高线起伏',
+      arcs: '光环扩散比例', bloom: '花瓣饱满度', hills: '山脊险峻度'
     };
     document.getElementById('bandCountLabel').textContent = labels[mode];
     document.getElementById('bandCountVal').textContent = state.bandCount + extra[mode];
+    const curvLabel = document.getElementById('curvLabel');
+    if (curvLabel) curvLabel.textContent = curvTitles[mode] || '形状起伏';
+    const freqLabel = document.getElementById('freqLabel');
+    if (freqLabel) freqLabel.textContent = freqTitles[mode] || '起伏频次';
     document.getElementById('freqControl').hidden = !freqText[mode];
-    if (freqText[mode]) document.getElementById('freqVal').textContent = freqText[mode][state.harmonics - 1];
+    if (freqText[mode]) {
+      const idx = Math.max(0, Math.min(2, (state.harmonics || 1) - 1));
+      document.getElementById('freqVal').textContent = freqText[mode][idx];
+    }
     document.getElementById('angleLabel').textContent = mode === 'waves' ? '流线倾斜角度' : '渐变方向';
     angleSlider.disabled = mode !== 'waves' && !state.useGradient;
     angleSlider.closest('.m3-slider-item').classList.toggle('control-disabled', angleSlider.disabled);
@@ -353,9 +392,33 @@ export function setupControls(state, onStateChange, mockupManager) {
   if (mockupBtn) mockupBtn.addEventListener('click', toggleMockup);
   if (panelMockupBtn) panelMockupBtn.addEventListener('click', toggleMockup);
 
+  function copyLinuxConfig() {
+    const filename = `material_you_${state.artMode}_${state.targetW}x${state.targetH}_${state.seed}.png`;
+    const config = `# === Hyprland (swww) 壁纸配置 ===
+# 1. 在 ~/.config/hypr/hyprland.conf 中启动守护进程：
+exec-once = swww-daemon
+
+# 2. 切换壁纸命令：
+swww img ~/Pictures/${filename} --transition-type wipe --transition-angle 30 --transition-step 90
+
+# === hyprpaper 替代方案 (~/.config/hypr/hyprpaper.conf) ===
+# preload = ~/Pictures/${filename}
+# wallpaper = ,~/Pictures/${filename}
+`;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(config)
+        .then(() => showToast('已复制 Hyprland / swww 壁纸配置！', 2000, 'terminal'))
+        .catch(() => showToast('无法写入剪贴板，请手动复制', 2500, 'error'));
+    } else {
+      showToast('当前浏览器不支持直接写入剪贴板', 2500, 'error');
+    }
+  }
+  document.getElementById('copyLinuxConfigBtn')?.addEventListener('click', copyLinuxConfig);
+
   setupKeyboardShortcuts({
     undo: () => undoBtn?.click(), redo: () => redoBtn?.click(),
-    downloadPNG, copyClipboard, randomize, togglePanel: toggleSheet, toggleMockup
+    downloadPNG, copyClipboard, randomize, togglePanel: toggleSheet, toggleMockup,
+    invertColors: invertWallpaperColors
   });
 
   colorControls.sync();

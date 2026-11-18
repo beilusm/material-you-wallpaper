@@ -26,6 +26,7 @@ export function setupKeyboardShortcuts(actions) {
           !target.closest?.('button, a, input, select, textarea, [contenteditable]')) action = actions.randomize;
       else if (key === 'h') action = actions.togglePanel;
       else if (key === 'm') action = actions.toggleMockup;
+      else if (key === 'i') action = actions.invertColors;
     }
     if (action) { event.preventDefault(); action(); }
   });
