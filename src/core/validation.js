@@ -1,7 +1,10 @@
 export const MAX_OUTPUT_DIMENSION = 16384;
 export const MAX_OUTPUT_PIXELS = 64000000;
 export const MAX_SEED = 2147483646;
-export const ART_MODES = Object.freeze(['waves', 'pebbles', 'topography', 'arcs', 'bloom', 'hills']);
+export const ART_MODES = Object.freeze([
+  'waves', 'pebbles', 'topography', 'arcs', 'bloom', 'hills',
+  'bento', 'ribbons', 'prisms', 'arches'
+]);
 
 const renderRules = {
   bandCount: [2, 10, true], angle: [-360, 360, false], curvature: [0, 1, false],

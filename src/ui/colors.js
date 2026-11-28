@@ -6,36 +6,47 @@ import { showToast } from './toast.js';
 export function setupColorControls(state, { onChange }) {
   const grid = document.getElementById('paletteGrid');
   const inputs = [document.getElementById('color1Input'), document.getElementById('color2Input')];
+  const hexLabels = [document.getElementById('color1Hex'), document.getElementById('color2Hex')];
   const chips = [];
   let extraction = null;
   grid.replaceChildren();
   for (const palette of PALETTES) {
     const button = document.createElement('button');
-    button.className = 'm3-filter-chip'; button.dataset.id = palette.id;
+    button.type = 'button';
+    button.className = 'm3-filter-chip';
+    button.dataset.id = palette.id;
     button.innerHTML = `<div class="color-swatches" aria-hidden="true">
       <div class="swatch" style="background:${palette.c1}"></div>
       <div class="swatch" style="background:${palette.c2}"></div></div><span>${palette.name}</span>`;
     button.addEventListener('click', () => applyPair(palette));
-    grid.appendChild(button); chips.push({ button, palette });
+    grid.appendChild(button);
+    chips.push({ button, palette });
   }
 
   function sync() {
-    inputs[0].value = state.color1; inputs[1].value = state.color2;
+    inputs[0].value = state.color1;
+    inputs[1].value = state.color2;
+    if (hexLabels[0]) hexLabels[0].textContent = state.color1.toUpperCase();
+    if (hexLabels[1]) hexLabels[1].textContent = state.color2.toUpperCase();
     for (const { button, palette } of chips) {
       const active = palette.c1 === state.color1 && palette.c2 === state.color2;
-      button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
     }
   }
   function applyPair(pair) {
     cancelExtraction(true);
-    state.color1 = pair.c1; state.color2 = pair.c2;
-    sync(); onChange(true);
+    state.color1 = pair.c1;
+    state.color2 = pair.c2;
+    sync();
+    onChange(true);
   }
   inputs.forEach((input, index) => {
     input.addEventListener('input', () => {
       cancelExtraction(true);
       state[index === 0 ? 'color1' : 'color2'] = input.value;
-      sync(); onChange(false);
+      sync();
+      onChange(false);
     });
     input.addEventListener('change', () => onChange(true));
   });
@@ -54,7 +65,9 @@ export function setupColorControls(state, { onChange }) {
     clearTimeout(job.timer);
     if (extraction !== job) return;
     extraction = null;
-    fileInput.value = ''; extractButton.disabled = false; extractButton.removeAttribute('aria-busy');
+    fileInput.value = '';
+    extractButton.disabled = false;
+    extractButton.removeAttribute('aria-busy');
   }
   function cancelExtraction(notify = false) {
     if (!extraction) return;
@@ -69,7 +82,8 @@ export function setupColorControls(state, { onChange }) {
     const job = { controller: new AbortController(), timer: null };
     extraction = job;
     job.timer = setTimeout(() => job.controller.abort(new Error('图片分析耗时过长，请缩小图片后重试')), 20000);
-    extractButton.disabled = true; extractButton.setAttribute('aria-busy', 'true');
+    extractButton.disabled = true;
+    extractButton.setAttribute('aria-busy', 'true');
     try {
       showToast('正在分析图片提取色阶...', 2000, 'image_search');
       const pair = await extractPaletteFromImage(file, { signal: job.controller.signal });
@@ -92,21 +106,26 @@ export function setupColorControls(state, { onChange }) {
   const clearDrag = () => { dragDepth = 0; document.body.classList.remove('dragging-image'); };
   window.addEventListener('dragenter', event => {
     if (!isFileDrag(event)) return;
-    event.preventDefault(); dragDepth++; document.body.classList.add('dragging-image');
+    event.preventDefault();
+    dragDepth++;
+    document.body.classList.add('dragging-image');
   });
   window.addEventListener('dragover', event => {
     if (!isFileDrag(event)) return;
-    event.preventDefault(); event.dataTransfer.dropEffect = 'copy';
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
   });
   window.addEventListener('dragleave', event => {
     if (isFileDrag(event) && --dragDepth <= 0) clearDrag();
   });
   window.addEventListener('drop', event => {
     if (!isFileDrag(event)) return;
-    event.preventDefault(); clearDrag(); extractAndApply(event.dataTransfer.files[0]);
+    event.preventDefault();
+    clearDrag();
+    extractAndApply(event.dataTransfer.files[0]);
   });
   window.addEventListener('dragend', clearDrag);
   window.addEventListener('pagehide', () => cancelExtraction());
   sync();
-  return { sync, randomize, cancelExtraction };
+  return { sync, randomize, applyPair, cancelExtraction };
 }

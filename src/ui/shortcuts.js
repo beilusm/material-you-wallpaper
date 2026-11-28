@@ -24,6 +24,7 @@ export function setupKeyboardShortcuts(actions) {
     } else if (!modifier && !event.altKey) {
       if (event.code === 'Space' && !event.shiftKey &&
           !target.closest?.('button, a, input, select, textarea, [contenteditable]')) action = actions.randomize;
+      else if (key === 'r' && !event.shiftKey) action = actions.surprise;
       else if (key === 'h') action = actions.togglePanel;
       else if (key === 'm') action = actions.toggleMockup;
       else if (key === 'i') action = actions.invertColors;

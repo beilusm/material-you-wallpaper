@@ -1,50 +1,69 @@
 /* ==========================================================================
-   Jetpack Compose / Material 3 Design System Tokens
+   Material 3 Expressive Design System Tokens (Dynamic Monet & Motion Physics)
    ========================================================================== */
 
 :root {
   /* Dynamic Monet Color Scheme Defaults (Sage Green Seed) */
   --md-sys-color-primary: #a6d3bd;
-  --md-sys-color-on-primary: #123727;
-  --md-sys-color-primary-container: #264e3c;
-  --md-sys-color-on-primary-container: #c4eed9;
+  --md-sys-color-on-primary: #103726;
+  --md-sys-color-primary-container: #244e3b;
+  --md-sys-color-on-primary-container: #c4f0d9;
 
-  --md-sys-color-secondary: #b8ccbe;
-  --md-sys-color-on-secondary: #24352a;
-  --md-sys-color-secondary-container: #3a4b40;
-  --md-sys-color-on-secondary-container: #d4e8da;
+  --md-sys-color-secondary: #b8ccb9;
+  --md-sys-color-on-secondary: #223526;
+  --md-sys-color-secondary-container: #384b3c;
+  --md-sys-color-on-secondary-container: #d4e8d5;
 
-  --md-sys-color-surface: #111413;
-  --md-sys-color-on-surface: #e1e3e0;
-  --md-sys-color-surface-dim: #0e1110;
-  --md-sys-color-surface-container-lowest: #0b0e0d;
-  --md-sys-color-surface-container-low: #171c19;
+  --md-sys-color-tertiary: #a2cfe3;
+  --md-sys-color-on-tertiary: #0b3546;
+  --md-sys-color-tertiary-container: #204c5e;
+  --md-sys-color-on-tertiary-container: #c1ecff;
+
+  --md-sys-color-surface: #111513;
+  --md-sys-color-on-surface: #e2e5e1;
+  --md-sys-color-on-surface-variant: #b8c2bc;
+  --md-sys-color-surface-dim: #0d110f;
+  --md-sys-color-surface-container-lowest: #0a0d0c;
+  --md-sys-color-surface-container-low: #161b18;
   --md-sys-color-surface-container: #1b211e;
-  --md-sys-color-surface-container-high: #242c28;
-  --md-sys-color-surface-container-highest: #2e3732;
+  --md-sys-color-surface-container-high: #242b28;
+  --md-sys-color-surface-container-highest: #2e3733;
 
-  --md-sys-color-outline: #8a938c;
-  --md-sys-color-outline-variant: #3e4842;
+  --md-sys-color-outline: #89948d;
+  --md-sys-color-outline-variant: #3c4741;
 
-  /* Material 3 Shape Tokens (Compose Shape System) */
+  --md-sys-color-inverse-surface: #e1e4e0;
+  --md-sys-color-inverse-on-surface: #1f2522;
+  --md-sys-color-inverse-primary: #2d6a4f;
+
+  /* Material 3 Expressive Shape Tokens */
   --md-shape-corner-none: 0px;
-  --md-shape-corner-extra-small: 4px;
-  --md-shape-corner-small: 8px;
-  --md-shape-corner-medium: 12px;
-  --md-shape-corner-large: 16px;
+  --md-shape-corner-extra-small: 6px;
+  --md-shape-corner-small: 10px;
+  --md-shape-corner-medium: 14px;
+  --md-shape-corner-large: 20px;
   --md-shape-corner-extra-large: 28px;
   --md-shape-corner-full: 9999px;
 
+  /* Bento Connected Card Radii */
+  --md-shape-bento-outer: 24px;
+  --md-shape-bento-inner: 10px;
+
+  /* Material 3 Expressive Motion & Spatial Springs */
+  --md-motion-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-motion-spring-spatial: cubic-bezier(0.22, 1, 0.36, 1);
+  --md-motion-spring-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+
   /* Material 3 Elevation & Shadow Tokens */
-  --md-sys-elevation-level1: 0 1px 3px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.3);
-  --md-sys-elevation-level2: 0 3px 6px rgba(0, 0, 0, 0.25), 0 2px 4px rgba(0, 0, 0, 0.3);
-  --md-sys-elevation-level3: 0 10px 20px rgba(0, 0, 0, 0.3), 0 6px 6px rgba(0, 0, 0, 0.35);
-  --md-sys-elevation-level4: 0 14px 28px rgba(0, 0, 0, 0.35), 0 10px 10px rgba(0, 0, 0, 0.35);
+  --md-sys-elevation-level1: 0 1px 3px rgba(0, 0, 0, 0.18), 0 1px 2px rgba(0, 0, 0, 0.24);
+  --md-sys-elevation-level2: 0 4px 10px rgba(0, 0, 0, 0.22), 0 2px 4px rgba(0, 0, 0, 0.24);
+  --md-sys-elevation-level3: 0 12px 28px rgba(0, 0, 0, 0.28), 0 4px 10px rgba(0, 0, 0, 0.22);
+  --md-sys-elevation-level4: 0 20px 44px rgba(0, 0, 0, 0.34), 0 8px 16px rgba(0, 0, 0, 0.24);
 
   /* Typography Hierarchy */
-  --md-sys-typescale-font: 'Plus Jakarta Sans', system-ui, -apple-system, Roboto, sans-serif;
-  
-  /* State Layers (Ripple / Focus / Hover) */
-  --md-state-hover: rgba(255, 255, 255, 0.08);
-  --md-state-pressed: rgba(255, 255, 255, 0.14);
+  --md-sys-typescale-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
+
+  /* State Layers */
+  --md-state-hover: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+  --md-state-pressed: color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
 }

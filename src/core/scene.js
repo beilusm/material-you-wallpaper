@@ -4,6 +4,10 @@ import { buildTopographyLayers } from './modes/topography.js';
 import { buildArcLayers } from './modes/arcs.js';
 import { buildBloomLayers } from './modes/bloom.js';
 import { buildHillLayers } from './modes/hills.js';
+import { buildBentoLayers } from './modes/bento.js';
+import { buildRibbonLayers } from './modes/ribbons.js';
+import { buildPrismLayers } from './modes/prisms.js';
+import { buildArchLayers } from './modes/arches.js';
 import { bandGradientCoordinates } from './effects.js';
 import { mixHex } from './color.js';
 import { validateDimensions, validateArtworkParameters } from './validation.js';
@@ -12,7 +16,9 @@ export { validateDimensions } from './validation.js';
 
 const builders = {
   waves: buildWaveLayers, pebbles: buildPebbleLayers, topography: buildTopographyLayers,
-  arcs: buildArcLayers, bloom: buildBloomLayers, hills: buildHillLayers
+  arcs: buildArcLayers, bloom: buildBloomLayers, hills: buildHillLayers,
+  bento: buildBentoLayers, ribbons: buildRibbonLayers, prisms: buildPrismLayers,
+  arches: buildArchLayers
 };
 
 export function validateRenderState(state) {

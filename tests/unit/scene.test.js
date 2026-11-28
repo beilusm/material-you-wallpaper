@@ -16,7 +16,7 @@ for (const artMode of ART_MODES) {
     assert.ok(!/NaN|undefined|Infinity/.test(svg));
     assert.equal(svg.match(/<path /g).length, createWallpaperScene(input, 640, 480).layers.length);
     assert.notEqual(generateSVGString({ ...input, seed: 43 }, 640, 480), svg);
-    if (['pebbles', 'topography', 'bloom'].includes(artMode)) assert.match(svg, / C/);
+    if (['pebbles', 'topography', 'bloom', 'bento', 'arches'].includes(artMode)) assert.match(svg, / C/);
   });
 }
 

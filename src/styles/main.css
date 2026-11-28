@@ -25,10 +25,10 @@ html, body {
   background-color: var(--md-sys-color-surface-dim);
   color: var(--md-sys-color-on-surface);
   display: flex;
-  transition: background-color 0.3s cubic-bezier(0.2, 0, 0, 1), color 0.3s;
+  transition: background-color 0.3s var(--md-motion-standard), color 0.3s var(--md-motion-standard);
 }
 
-/* 视口展示区 (Compose Box / Surface) */
+/* Expressive Stage Surface */
 #viewport {
   flex: 1;
   min-width: 0;
@@ -39,7 +39,10 @@ html, body {
   align-items: center;
   justify-content: center;
   position: relative;
-  background: radial-gradient(circle at center, var(--md-sys-color-surface-container) 0%, var(--md-sys-color-surface-container-lowest) 100%);
+  background:
+    radial-gradient(circle at 22% 18%, color-mix(in srgb, var(--md-sys-color-primary-container) 28%, transparent) 0%, transparent 52%),
+    radial-gradient(circle at 76% 82%, color-mix(in srgb, var(--md-sys-color-tertiary-container) 22%, transparent) 0%, transparent 48%),
+    radial-gradient(circle at center, var(--md-sys-color-surface-container) 0%, var(--md-sys-color-surface-container-lowest) 100%);
   overflow: hidden;
   padding: 16px;
   box-sizing: border-box;
@@ -48,12 +51,20 @@ html, body {
 .canvas-wrapper {
   position: relative;
   flex-shrink: 0;
-  box-shadow: var(--md-sys-elevation-level4);
+  box-shadow:
+    var(--md-sys-elevation-level4),
+    0 0 0 1px color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
   border-radius: var(--md-shape-corner-large);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  transition: transform 0.28s var(--md-motion-spring-pop), box-shadow 0.28s var(--md-motion-standard);
+}
+
+.canvas-wrapper.pulse {
+  transform: scale(0.988);
 }
 
 canvas {

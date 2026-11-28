@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#1b1c18">
-  <meta name="description" content="极简 Material You 风格艺术波浪与多形态壁纸生成工坊">
+  <meta name="description" content="Material You 3 Expressive 艺术壁纸生成工坊 — 10 种程序化几何风格、Oklab 动态取色与高清无损导出">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Material You 壁纸工坊</title>
@@ -14,26 +14,42 @@
 </head>
 <body>
 
-  <!-- 主画布视口 (Surface) -->
+  <!-- 主画布视口 (Expressive Stage Surface) -->
   <main id="viewport">
-    <div class="canvas-wrapper" id="canvasWrapper">
+    <!-- 画布实时状态胶囊 (纯展示 HUD，不打断焦点流) -->
+    <div class="canvas-hud" id="canvasHud" aria-hidden="true">
+      <span class="hud-swatches">
+        <span class="hud-dot" id="hudDot1"></span>
+        <span class="hud-dot" id="hudDot2"></span>
+      </span>
+      <span class="hud-label" id="hudStyleLabel">极简波浪</span>
+      <span class="hud-sep">·</span>
+      <span class="hud-meta" id="hudMetaLabel">2736 × 1824</span>
+      <span class="hud-hint">双击画布或按 Space 随机</span>
+    </div>
+
+    <div class="canvas-wrapper" id="canvasWrapper" title="双击画布随机生成新造型">
       <canvas id="wallpaperCanvas" role="img" aria-label="当前壁纸预览"></canvas>
     </div>
   </main>
 
-  <!-- 桌面端全屏悬浮快捷栏 (仅在收起侧栏后呈现，与侧栏互补，避免按键重复) -->
+  <!-- 桌面端全屏沉浸悬浮工具坞 (仅在收起侧栏后呈现) -->
   <div class="floating-tools" id="floatingTools">
     <button class="m3-extended-fab m3-fab-primary" id="togglePanelBtn" title="展开控制面板 (快捷键: H)">
       <span class="material-symbols-rounded" aria-hidden="true">tune</span>
-      <span>展开面板</span>
+      <span>展开工坊</span>
     </button>
     <button class="m3-extended-fab" id="quickRandomBtn" title="快捷随机造型 (快捷键: 空格键)">
       <span class="material-symbols-rounded" aria-hidden="true">casino</span>
       <span>随机造型</span>
     </button>
-    <button class="m3-extended-fab" id="toggleMockupBtn" title="桌面小组件预览 (快捷键: M)">
+    <button class="m3-extended-fab m3-fab-tertiary" id="quickSurpriseBtn" title="随机风格、和谐配色与质感配方 (快捷键: R)">
+      <span class="material-symbols-rounded" aria-hidden="true">shuffle</span>
+      <span>奇遇配方</span>
+    </button>
+    <button class="m3-extended-fab" id="toggleMockupBtn" title="桌面与锁屏小组件预览 (快捷键: M)">
       <span class="material-symbols-rounded" aria-hidden="true">devices</span>
-      <span>桌面挂件</span>
+      <span>挂件预览</span>
     </button>
     <button class="m3-extended-fab" id="quickDownloadBtn" title="快捷下载当前壁纸 (快捷键: Ctrl+S)">
       <span class="material-symbols-rounded" aria-hidden="true">download</span>
@@ -41,8 +57,8 @@
     </button>
   </div>
 
-  <!-- 手机端规范 BottomAppBar (沉浸式底部导航栏) -->
-  <nav id="mobileBottomBar">
+  <!-- 手机端规范 M3 Expressive 悬浮胶囊导航栏 -->
+  <nav id="mobileBottomBar" aria-label="快捷操作栏">
     <button class="m3-bar-item" id="mobileRandomBtn">
       <span class="material-symbols-rounded bar-icon" aria-hidden="true">casino</span>
       <span>随机</span>
@@ -59,28 +75,33 @@
       <span class="material-symbols-rounded bar-icon" aria-hidden="true">download</span>
       <span>下载</span>
     </button>
-    <button class="m3-bar-item" id="mobileSettingsBtn">
+    <button class="m3-bar-item m3-bar-item-accent" id="mobileSettingsBtn">
       <span class="material-symbols-rounded bar-icon" aria-hidden="true">tune</span>
-      <span>调参</span>
+      <span>工坊</span>
     </button>
   </nav>
 
-  <!-- 移动端底栏抽屉背景遮罩 (ModalBottomSheet Scrim，仅移动端启用) -->
+  <!-- 移动端底栏抽屉背景遮罩 -->
   <div id="sheetScrim"></div>
 
-  <!-- Compose ModalBottomSheet / NavigationDrawer -->
+  <!-- Material 3 Expressive Studio Side Sheet / Modal Bottom Sheet -->
   <aside id="panel" aria-label="壁纸设置">
     <div class="m3-drag-handle" id="sheetDragHandle" title="向下滑动关闭"></div>
 
     <div class="panel-header">
       <div class="panel-title">
+        <svg class="brand-emblem" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+          <path class="emblem-cookie" d="M16 1.5C17.9 1.5 19.3 3.4 21 4.1C22.7 4.8 25 3.9 26.3 5.2C27.6 6.5 26.7 8.8 27.4 10.5C28.1 12.2 30 13.6 30 15.5C30 17.4 28.1 18.8 27.4 20.5C26.7 22.2 27.6 24.5 26.3 25.8C25 27.1 22.7 26.2 21 26.9C19.3 27.6 17.9 29.5 16 29.5C14.1 29.5 12.7 27.6 11 26.9C9.3 26.2 7 27.1 5.7 25.8C4.4 24.5 5.3 22.2 4.6 20.5C3.9 18.8 2 17.4 2 15.5C2 13.6 3.9 12.2 4.6 10.5C5.3 8.8 4.4 6.5 5.7 5.2C7 3.9 9.3 4.8 11 4.1C12.7 3.4 14.1 1.5 16 1.5Z"/>
+          <path class="emblem-spark" d="M16 9.2L17.6 13.9L22.3 15.5L17.6 17.1L16 21.8L14.4 17.1L9.7 15.5L14.4 13.9Z"/>
+        </svg>
         <span>Material You</span>
+        <span class="m3-pill-badge">M3</span>
       </div>
       <div class="header-actions">
-        <button class="m3-icon-btn" id="themeToggleBtn" title="切换深色/浅色主题" aria-label="切换深色/浅色主题">
-          <span class="material-symbols-rounded" aria-hidden="true" id="themeIcon">light_mode</span>
+        <button class="m3-icon-btn" id="themeToggleBtn" title="切换深色/浅色主题 (Shift+点击同步反转壁纸色调)" aria-label="切换深色/浅色主题">
+          <span class="material-symbols-rounded" aria-hidden="true" id="themeIcon">dark_mode</span>
         </button>
-        <button class="m3-icon-btn" id="panelMockupBtn" title="桌面小组件预览 (快捷键: M)" aria-label="桌面小组件预览 (快捷键: M)">
+        <button class="m3-icon-btn" id="panelMockupBtn" title="桌面与锁屏小组件预览 (快捷键: M)" aria-label="桌面小组件预览 (快捷键: M)">
           <span class="material-symbols-rounded" aria-hidden="true">devices</span>
         </button>
         <button class="m3-icon-btn" id="undoBtn" title="撤销 (Ctrl+Z)" aria-label="撤销 (Ctrl+Z)">
@@ -96,157 +117,215 @@
     </div>
 
     <div class="panel-content">
-      <!-- 艺术形态分段选择器 (Compose SegmentedButton) -->
-      <section>
-        <div class="section-title">壁纸风格</div>
-        <div class="m3-segmented-row">
-          <button class="m3-segmented-btn active" data-mode="waves">
+      <!-- 1. 艺术形态矩阵 (M3 Expressive Morphing Pill Grid) -->
+      <section class="m3-bento-card m3-bento-top">
+        <div class="section-header">
+          <div class="section-title">壁纸风格</div>
+          <button class="m3-expressive-tag-btn" type="button" id="surpriseBtn" title="一键随机切换风格、和谐色板与质感参数 (快捷键: R)">
+            <span class="material-symbols-rounded" aria-hidden="true">shuffle</span>
+            <span>奇遇配方</span>
+          </button>
+        </div>
+        <div class="m3-segmented-row" role="group" aria-label="壁纸艺术风格">
+          <button class="m3-segmented-btn active" type="button" data-mode="waves">
             <span class="material-symbols-rounded" aria-hidden="true">waves</span>
             <span>极简波浪</span>
           </button>
-          <button class="m3-segmented-btn" data-mode="pebbles">
+          <button class="m3-segmented-btn" type="button" data-mode="bento">
+            <span class="material-symbols-rounded" aria-hidden="true">grid_view</span>
+            <span>灵动色块</span>
+          </button>
+          <button class="m3-segmented-btn" type="button" data-mode="ribbons">
+            <span class="material-symbols-rounded" aria-hidden="true">gesture</span>
+            <span>丝绸流带</span>
+          </button>
+          <button class="m3-segmented-btn" type="button" data-mode="pebbles">
             <span class="material-symbols-rounded" aria-hidden="true">bubble_chart</span>
             <span>有机圆石</span>
           </button>
-          <button class="m3-segmented-btn" data-mode="topography">
+          <button class="m3-segmented-btn" type="button" data-mode="topography">
             <span class="material-symbols-rounded" aria-hidden="true">terrain</span>
             <span>等高纸艺</span>
           </button>
-          <button class="m3-segmented-btn" data-mode="arcs">
+          <button class="m3-segmented-btn" type="button" data-mode="prisms">
+            <span class="material-symbols-rounded" aria-hidden="true">diamond</span>
+            <span>折纸光棱</span>
+          </button>
+          <button class="m3-segmented-btn" type="button" data-mode="arcs">
             <span class="material-symbols-rounded" aria-hidden="true">wb_twilight</span>
             <span>日出光环</span>
           </button>
-          <button class="m3-segmented-btn" data-mode="bloom">
+          <button class="m3-segmented-btn" type="button" data-mode="arches">
+            <span class="material-symbols-rounded" aria-hidden="true">looks</span>
+            <span>拱廊叠影</span>
+          </button>
+          <button class="m3-segmented-btn" type="button" data-mode="bloom">
             <span class="material-symbols-rounded" aria-hidden="true">filter_vintage</span>
             <span>层叠花窗</span>
           </button>
-          <button class="m3-segmented-btn" data-mode="hills">
+          <button class="m3-segmented-btn" type="button" data-mode="hills">
             <span class="material-symbols-rounded" aria-hidden="true">landscape</span>
             <span>远山层峦</span>
           </button>
         </div>
       </section>
 
-      <!-- 预设调色板 (Compose FilterChips) -->
-      <section>
-        <div class="section-title">调色板</div>
-        <div class="palette-grid" id="paletteGrid"></div>
+      <!-- 2. 动态莫奈色板与双色拾色台 -->
+      <section class="m3-bento-card m3-bento-mid">
+        <div class="section-header">
+          <div class="section-title">动态调色板</div>
+          <span class="section-caption">支持拖入图片取色</span>
+        </div>
+
+        <div class="custom-colors">
+          <label class="color-picker-item" for="color1Input">
+            <input aria-label="色调 A" type="color" id="color1Input" value="#b2ccc1">
+            <span class="color-meta">
+              <span class="color-role">色调 A</span>
+              <span class="color-hex" id="color1Hex">#B2CCC1</span>
+            </span>
+          </label>
+          <div class="color-quick-ops">
+            <button class="m3-icon-btn m3-icon-btn-tonal" type="button" id="swapColorsBtn" title="交换主次色彩" aria-label="交换色彩">
+              <span class="material-symbols-rounded" aria-hidden="true">swap_horiz</span>
+            </button>
+            <button class="m3-icon-btn m3-icon-btn-tonal" type="button" id="invertColorsBtn" title="反转色彩明暗 (快捷键: I)" aria-label="反转色彩明暗">
+              <span class="material-symbols-rounded" aria-hidden="true">invert_colors</span>
+            </button>
+          </div>
+          <label class="color-picker-item color-picker-right" for="color2Input">
+            <span class="color-meta">
+              <span class="color-role">色调 B</span>
+              <span class="color-hex" id="color2Hex">#E7F2ED</span>
+            </span>
+            <input aria-label="色调 B" type="color" id="color2Input" value="#e7f2ed">
+          </label>
+        </div>
 
         <div class="color-action-row">
-          <button class="m3-assist-chip" id="randomPaletteBtn">
+          <button class="m3-assist-chip" type="button" id="randomPaletteBtn">
             <span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span>
             <span>灵感配色</span>
           </button>
-          <button class="m3-assist-chip" id="extractFromImgBtn">
+          <button class="m3-assist-chip" type="button" id="extractFromImgBtn">
             <span class="material-symbols-rounded" aria-hidden="true">add_photo_alternate</span>
             <span>图片取色</span>
           </button>
-          <button class="m3-assist-chip" id="shareBtn" title="复制可复现作品的分享链接">
+          <button class="m3-assist-chip" type="button" id="shareBtn" title="复制可复现作品的分享链接">
             <span class="material-symbols-rounded" aria-hidden="true">link</span>
             <span>分享作品</span>
           </button>
           <input type="file" id="imgFileInput" accept="image/*" style="display: none;">
         </div>
 
-        <div class="custom-colors">
-          <div class="color-picker-item">
-            <input aria-label="色调 A" type="color" id="color1Input" value="#b2ccc1">
-            <span>色调 A</span>
-          </div>
-          <button class="m3-icon-btn" id="swapColorsBtn" title="交换色彩" aria-label="交换色彩">
-            <span class="material-symbols-rounded" aria-hidden="true">swap_horiz</span>
-          </button>
-          <button class="m3-icon-btn" id="invertColorsBtn" title="反转色彩明暗 (快捷键: I)" aria-label="反转色彩明暗">
-            <span class="material-symbols-rounded" aria-hidden="true">invert_colors</span>
-          </button>
-          <div class="color-picker-item">
-            <input aria-label="色调 B" type="color" id="color2Input" value="#e7f2ed">
-            <span>色调 B</span>
-          </div>
-        </div>
+        <div class="palette-grid" id="paletteGrid"></div>
       </section>
 
-      <!-- 几何与质感参数 (Compose Sliders & Switches) -->
-      <section>
-        <div class="section-title">形状与质感</div>
+      <!-- 3. 几何形态与质感控制 (Expressive Thick-Track Sliders & Switches) -->
+      <section class="m3-bento-card m3-bento-mid">
+        <div class="section-header">
+          <div class="section-title">形状与质感</div>
+          <span class="section-caption">双击滑块重置</span>
+        </div>
         <div class="m3-slider-group">
           <div class="m3-slider-item">
             <div class="m3-slider-label">
-              <label for="bandCountSlider" id="bandCountLabel">条带数量</label>
+              <label for="bandCountSlider" id="bandCountLabel" title="双击重置默认值">条带数量</label>
               <span class="m3-slider-value" id="bandCountVal">4</span>
             </div>
-            <input type="range" id="bandCountSlider" min="2" max="6" step="1" value="4">
+            <input type="range" id="bandCountSlider" min="2" max="6" step="1" value="4" title="双击重置默认值">
           </div>
 
           <div class="m3-slider-item">
             <div class="m3-slider-label">
-              <label for="angleSlider" id="angleLabel">流线倾斜角度</label>
+              <label for="angleSlider" id="angleLabel" title="双击重置默认值">流线倾斜角度</label>
               <span class="m3-slider-value" id="angleVal">-35°</span>
             </div>
-            <input type="range" id="angleSlider" min="-85" max="85" step="1" value="-35">
+            <input type="range" id="angleSlider" min="-85" max="85" step="1" value="-35" title="双击重置默认值">
           </div>
 
           <div class="m3-slider-item">
             <div class="m3-slider-label">
-              <label for="curvSlider" id="curvLabel">形状起伏</label>
+              <label for="curvSlider" id="curvLabel" title="双击重置默认值">流线曲率</label>
               <span class="m3-slider-value" id="curvVal">42%</span>
             </div>
-            <input type="range" id="curvSlider" min="10" max="90" step="1" value="42">
+            <input type="range" id="curvSlider" min="10" max="90" step="1" value="42" title="双击重置默认值">
           </div>
 
           <div class="m3-slider-item" id="freqControl">
             <div class="m3-slider-label">
-              <label for="freqSlider" id="freqLabel">起伏频次</label>
+              <label for="freqSlider" id="freqLabel" title="双击重置默认值">起伏频次</label>
               <span class="m3-slider-value" id="freqVal">简约单峰 (1x)</span>
             </div>
-            <input type="range" id="freqSlider" min="1" max="3" step="1" value="1">
+            <input type="range" id="freqSlider" min="1" max="3" step="1" value="1" title="双击重置默认值">
           </div>
 
           <div class="m3-slider-item">
             <div class="m3-slider-label">
-              <label for="grainSlider">胶片颗粒质感 (Film Grain)</label>
+              <label for="grainSlider" title="双击重置默认值">胶片颗粒质感</label>
               <span class="m3-slider-value" id="grainVal">0%</span>
             </div>
-            <input type="range" id="grainSlider" min="0" max="25" step="1" value="0">
+            <input type="range" id="grainSlider" min="0" max="25" step="1" value="0" title="双击重置默认值">
           </div>
 
-          <label class="m3-switch-row">
-            <span>双色平滑渐变 (Gradient Flow)</span>
-            <div class="m3-switch">
-              <input type="checkbox" id="gradientToggle">
-              <span class="m3-switch-track"></span>
-            </div>
-          </label>
+          <div class="m3-switches-stack">
+            <label class="m3-switch-row">
+              <span class="switch-text-group">
+                <span class="switch-title">双色平滑渐变</span>
+                <span class="switch-subtitle">Oklab 柔和线性光影过渡</span>
+              </span>
+              <div class="m3-switch">
+                <input type="checkbox" id="gradientToggle">
+                <span class="m3-switch-track"></span>
+              </div>
+            </label>
 
-          <label class="m3-switch-row">
-            <span>纸艺柔和微阴影 (Paper Depth)</span>
-            <div class="m3-switch">
-              <input type="checkbox" id="shadowToggle">
-              <span class="m3-switch-track"></span>
-            </div>
-          </label>
+            <label class="m3-switch-row">
+              <span class="switch-text-group">
+                <span class="switch-title">纸艺柔和微阴影</span>
+                <span class="switch-subtitle">模拟层叠剪纸立体景深</span>
+              </span>
+              <div class="m3-switch">
+                <input type="checkbox" id="shadowToggle">
+                <span class="m3-switch-track"></span>
+              </div>
+            </label>
+          </div>
         </div>
       </section>
 
-      <section>
-        <div class="section-title">造型种子</div>
+      <!-- 4. 可复现造型种子 -->
+      <section class="m3-bento-card m3-bento-mid">
+        <div class="section-header">
+          <div class="section-title">造型种子</div>
+          <div class="seed-stepper" role="group" aria-label="微调造型种子">
+            <button class="m3-step-btn" type="button" id="prevSeedBtn" title="上一个种子 (-1)" aria-label="上一个种子">
+              <span class="material-symbols-rounded" aria-hidden="true">chevron_left</span>
+            </button>
+            <button class="m3-step-btn" type="button" id="nextSeedBtn" title="下一个种子 (+1)" aria-label="下一个种子">
+              <span class="material-symbols-rounded" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
         <form id="seedForm" class="seed-control">
-          <label for="seedInput">种子</label>
+          <label for="seedInput" class="sr-label-inline">种子</label>
           <input id="seedInput" type="number" min="0" max="2147483646" step="1" required inputmode="numeric">
-          <button class="m3-assist-chip" type="submit">应用种子</button>
+          <button class="m3-assist-chip seed-submit-btn" type="submit">应用种子</button>
         </form>
       </section>
 
-      <!-- 目标分辨率 (Compose Tonal Cards) -->
-      <section>
-        <div class="section-title">导出尺寸</div>
+      <!-- 5. 目标分辨率与自定义画幅 -->
+      <section class="m3-bento-card m3-bento-bottom">
+        <div class="section-header">
+          <div class="section-title">导出尺寸</div>
+        </div>
         <div class="res-grid" id="resGrid"></div>
         <form id="customResolutionForm" class="custom-resolution">
           <div class="dimension-fields">
             <label>宽度<input id="outputWidthInput" type="number" min="1" max="16384" step="1" required inputmode="numeric"></label>
-            <span aria-hidden="true">×</span>
+            <span class="dim-times" aria-hidden="true">×</span>
             <label>高度<input id="outputHeightInput" type="number" min="1" max="16384" step="1" required inputmode="numeric"></label>
-            <button class="m3-icon-btn" type="button" id="swapDimensionsBtn" aria-label="交换宽高" title="交换宽高">
+            <button class="m3-icon-btn m3-icon-btn-tonal swap-dim-btn" type="button" id="swapDimensionsBtn" aria-label="交换宽高" title="交换宽高">
               <span class="material-symbols-rounded" aria-hidden="true">swap_horiz</span>
             </button>
           </div>
@@ -256,32 +335,43 @@
           </div>
         </form>
       </section>
+
+      <!-- 快捷键速览条 (桌面端纯展示提示) -->
+      <div class="shortcuts-strip" aria-hidden="true">
+        <span><kbd>Space</kbd> 随机</span>
+        <span><kbd>R</kbd> 奇遇</span>
+        <span><kbd>I</kbd> 反色</span>
+        <span><kbd>M</kbd> 挂件</span>
+        <span><kbd>H</kbd> 收起</span>
+      </div>
     </div>
 
-    <!-- 底部操作区 (Compose Buttons) -->
+    <!-- 底部操作区 (保持焦点首尾顺序契约：最后一项为 #downloadSvgBtn) -->
     <div class="panel-footer">
-      <button class="m3-btn m3-btn-outlined" id="randomBtn">
-        <span class="material-symbols-rounded" aria-hidden="true">casino</span>
-        <span>随机新造型 (Space)</span>
-      </button>
-      <div class="m3-btn-row">
-        <button class="m3-btn m3-btn-filled" id="downloadPngBtn">
+      <div class="footer-primary-row">
+        <button class="m3-btn m3-btn-outlined" type="button" id="randomBtn" title="随机新造型 (快捷键: Space)">
+          <span class="material-symbols-rounded" aria-hidden="true">casino</span>
+          <span>随机造型</span>
+        </button>
+        <button class="m3-btn m3-btn-filled" type="button" id="downloadPngBtn" title="下载高清 PNG 壁纸 (快捷键: Ctrl+S)">
           <span class="material-symbols-rounded" aria-hidden="true">download</span>
           <span>下载高清 PNG</span>
         </button>
-        <button class="m3-btn m3-btn-tonal" id="downloadWebpBtn" title="WebP 格式 (体积更小)">
+      </div>
+      <div class="m3-btn-row">
+        <button class="m3-btn m3-btn-tonal" type="button" id="downloadWebpBtn" title="WebP 格式 (高画质更小体积)">
           <span class="material-symbols-rounded" aria-hidden="true">image</span>
           <span>WebP</span>
         </button>
-        <button class="m3-btn m3-btn-tonal" id="copyClipboardBtn" title="复制到剪贴板">
+        <button class="m3-btn m3-btn-tonal" type="button" id="copyClipboardBtn" title="复制壁纸图片到剪贴板 (Ctrl+C)">
           <span class="material-symbols-rounded" aria-hidden="true">content_copy</span>
           <span>复制</span>
         </button>
-        <button class="m3-btn m3-btn-tonal" id="copyLinuxConfigBtn" title="生成并复制 Linux (Hyprland / swww) 桌面配置">
+        <button class="m3-btn m3-btn-tonal" type="button" id="copyLinuxConfigBtn" title="生成并复制 Linux (Hyprland / swww) 桌面配置">
           <span class="material-symbols-rounded" aria-hidden="true">terminal</span>
-          <span>Linux 配置</span>
+          <span>Linux</span>
         </button>
-        <button class="m3-btn m3-btn-tonal" id="downloadSvgBtn" title="矢量 SVG 格式">
+        <button class="m3-btn m3-btn-tonal" type="button" id="downloadSvgBtn" title="无损矢量 SVG 格式">
           <span class="material-symbols-rounded" aria-hidden="true">polyline</span>
           <span>SVG</span>
         </button>
@@ -293,13 +383,18 @@
     <span id="exportStatusText"></span>
     <button class="m3-assist-chip" id="cancelExportBtn" type="button">取消</button>
   </div>
-  <div id="imageDropHint" aria-hidden="true">拖入图片，提取壁纸配色</div>
+  <div id="imageDropHint" aria-hidden="true">
+    <div class="drop-hint-card">
+      <span class="material-symbols-rounded">add_photo_alternate</span>
+      <span>松开鼠标，智能提取图片莫奈配色</span>
+    </div>
+  </div>
   <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
     <h2 id="shareDialogTitle">分享作品</h2>
-    <p>复制下方链接，打开即可还原这张壁纸。</p>
+    <p>复制下方链接，打开即可还原这张壁纸的全部造型与配色参数。</p>
     <label for="shareUrlInput">作品链接</label>
     <input id="shareUrlInput" type="text" readonly>
-    <button class="m3-btn m3-btn-filled" id="closeShareDialogBtn">完成</button>
+    <button class="m3-btn m3-btn-filled" type="button" id="closeShareDialogBtn">完成</button>
   </dialog>
   <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 

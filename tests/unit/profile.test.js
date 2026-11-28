@@ -11,6 +11,7 @@ import {
   replaceMonetBlock
 } from '../../scripts/generate-profile.mjs';
 import { PALETTES } from '../../src/constants/palettes.js';
+import { ART_MODES } from '../../src/core/validation.js';
 import { contrastRatio } from '../../src/core/color.js';
 import { wallpaperFromHash } from '../../src/core/session.js';
 import { generateSVGString } from '../../src/core/svg-exporter.js';
@@ -20,7 +21,7 @@ const fullTemplate = '<!-- WALLPAPER:START -->\nold hero\n<!-- WALLPAPER:END -->
 
 test('generated art round-trips through the real share format and SVG exporter without a DOM', () => {
   const modes = new Set();
-  for (let seed = 100000; modes.size < 6 && seed < 100100; seed++) {
+  for (let seed = 100000; modes.size < ART_MODES.length && seed < 100300; seed++) {
     const art = createProfileArtwork(seed);
     modes.add(art.state.artMode);
     const shared = wallpaperFromHash(new URL(art.shareURL).hash);
@@ -38,7 +39,7 @@ test('generated art round-trips through the real share format and SVG exporter w
     assert.ok(art.banner.includes('Do something impossible.'));
     assert.ok(art.bannerLight.includes('Do something impossible.'));
   }
-  assert.equal(modes.size, 6);
+  assert.equal(modes.size, ART_MODES.length);
   assert.deepEqual(createProfileArtwork(42), createProfileArtwork(42));
   for (const seed of [0, -1, NaN, 1.1, 2147483647]) assert.throws(() => createProfileArtwork(seed));
 });

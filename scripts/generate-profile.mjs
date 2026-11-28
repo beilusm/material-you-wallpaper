@@ -23,12 +23,16 @@ const FONT_MONO = "'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mon
 
 const MODE_NAMES = {
   waves: 'Minimal Waves', pebbles: 'Organic Pebbles', topography: 'Paper Topography',
-  arcs: 'Sunrise Arcs', bloom: 'Layered Bloom', hills: 'Distant Hills'
+  arcs: 'Sunrise Arcs', bloom: 'Layered Bloom', hills: 'Distant Hills',
+  bento: 'Expressive Bento', ribbons: 'Silk Ribbons', prisms: 'Origami Prisms',
+  arches: 'Portal Arches'
 };
 const PALETTE_NAMES = {
   sage: 'Sage', matcha: 'Matcha', lavender: 'Lavender', glacier: 'Glacier Blue',
   apricot: 'Warm Apricot', sakura: 'Sakura Pink', mist: 'Golden Mist', clay: 'Clay',
-  pine: 'Pine Forest', ocean: 'Deep Ocean', dark: 'Midnight Green', slate: 'Slate'
+  terracotta: 'Terracotta', berry: 'Berry Crush', amber: 'Warm Amber',
+  pine: 'Pine Forest', ocean: 'Deep Ocean', twilight: 'Starlight Dusk',
+  dark: 'Midnight Green', slate: 'Slate'
 };
 
 const PROJECTS = [
@@ -39,7 +43,7 @@ const PROJECTS = [
     badgeTone: 'tertiary',
     iconTone: 'primary',
     shape: 'cookie',
-    summary: 'Generative wallpaper studio with 6 procedural styles, Oklab color science & worker exports.',
+    summary: 'Generative wallpaper studio with 10 procedural styles, Oklab color science & worker exports.',
     tags: ['JavaScript', 'Oklab & Monet M3', 'OffscreenCanvas', 'SVG · WebP · PNG'],
     cta: 'Explore ↗',
     url: 'https://github.com/beilusm/material-you-wallpaper',
@@ -446,8 +450,8 @@ export function createProfileArtwork(seed = randomInt(1, MAX_SEED + 1)) {
     angle: Math.floor(rng() * 111) - 55, curvature: 0.3 + rng() * 0.35,
     harmonics: 1 + Math.floor(rng() * 2), hasShadow: true, useGradient: true, grain: 0
   });
-  const mode = MODE_NAMES[state.artMode];
-  const paletteName = PALETTE_NAMES[palette.id];
+  const mode = MODE_NAMES[state.artMode] || state.artMode;
+  const paletteName = PALETTE_NAMES[palette.id] || palette.id;
   const wallpaper = generateSVGString(state, state.targetW, state.targetH);
   const darkTheme = createExpressivePalette(state.color1, state.color2, true);
   const lightTheme = createExpressivePalette(state.color1, state.color2, false);

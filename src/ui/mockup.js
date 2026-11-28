@@ -1,8 +1,7 @@
 import { relativeLuminance } from '../core/color.js';
 
 /**
- * 桌面与手机小组件模拟层 (Desktop / Mobile Mockup Overlay)
- * 完全遵循 Material 3 设计规范的官方系统组件风格
+ * 桌面与手机锁屏小组件模拟层 (Material 3 Expressive Adaptive Overlay)
  */
 export function setupMockupOverlay(wrapper) {
   let overlay = document.getElementById('mockupOverlay');
@@ -12,6 +11,10 @@ export function setupMockupOverlay(wrapper) {
     overlay.setAttribute('aria-hidden', 'true');
     overlay.innerHTML = `
       <div class="mockup-clock-widget">
+        <div class="mockup-weather-pill">
+          <span class="material-symbols-rounded" aria-hidden="true">partly_cloudy_day</span>
+          <span>22°C · 晴朗微风</span>
+        </div>
         <div class="mockup-time" id="mockupTime">10:00</div>
         <div class="mockup-date" id="mockupDate"></div>
       </div>
@@ -39,6 +42,7 @@ export function setupMockupOverlay(wrapper) {
 
   function updateContrast(state) {
     if (!state?.color1 || !state?.color2) return;
+    overlay.classList.toggle('is-portrait', state.targetH > state.targetW);
     try {
       const lum1 = relativeLuminance(state.color1);
       const lum2 = relativeLuminance(state.color2);

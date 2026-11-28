@@ -158,3 +158,47 @@ test('copyLinuxConfigBtn copies Hyprland swww config to clipboard', async ({ pag
   expect(text).toContain('swww img');
   expect(text).toContain('hyprland.conf');
 });
+
+test('new expressive styles, surprise remix, seed steppers, double-click reset and canvas randomize work intuitively', async ({ page }) => {
+  await page.goto('/');
+  for (const [mode, expectedLabel] of [
+    ['bento', '色块数量'],
+    ['ribbons', '丝带数量'],
+    ['prisms', '折纸层数'],
+    ['arches', '拱门层数']
+  ]) {
+    await page.locator(`[data-mode="${mode}"]`).click();
+    await expect(page.locator(`[data-mode="${mode}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#bandCountLabel')).toHaveText(expectedLabel);
+  }
+
+  // Seed stepper increments & decrements cleanly
+  await expect(page.locator('#seedInput')).toHaveValue('42');
+  await page.locator('#nextSeedBtn').click();
+  await expect(page.locator('#seedInput')).toHaveValue('43');
+  await page.locator('#prevSeedBtn').click();
+  await expect(page.locator('#seedInput')).toHaveValue('42');
+
+  // Double-click slider resets to default
+  await page.locator('#curvSlider').evaluate(el => {
+    el.value = '80';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(page.locator('#curvVal')).toHaveText('80%');
+  await page.locator('#curvLabel').dblclick();
+  await expect(page.locator('#curvVal')).toHaveText('42%');
+
+  // Surprise remix switches style and can be undone
+  const beforeMode = await page.locator('.m3-segmented-btn.active').getAttribute('data-mode');
+  await page.locator('#surpriseBtn').click();
+  const afterMode = await page.locator('.m3-segmented-btn.active').getAttribute('data-mode');
+  expect(afterMode).not.toBe(beforeMode);
+  await page.locator('#undoBtn').click();
+  await expect(page.locator(`[data-mode="${beforeMode}"]`)).toHaveClass(/active/);
+
+  // Double-clicking the canvas randomizes the seed
+  const seedBeforeDblClick = await page.locator('#seedInput').inputValue();
+  await page.locator('#wallpaperCanvas').dblclick();
+  await expect(page.locator('#seedInput')).not.toHaveValue(seedBeforeDblClick);
+});

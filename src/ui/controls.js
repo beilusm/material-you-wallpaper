@@ -1,7 +1,8 @@
 import { RESOLUTION_PRESETS } from '../constants/presets.js';
+import { PALETTES, generateRandomHarmoniousPalette } from '../constants/palettes.js';
 import { HistoryManager } from '../core/history.js';
 import { snapshotWallpaper } from '../core/state.js';
-import { validateDimensions, MAX_SEED } from '../core/validation.js';
+import { ART_MODES, validateDimensions, MAX_SEED } from '../core/validation.js';
 import { createShareURL, wallpaperFromHash, browserStorage, saveSession } from '../core/session.js';
 import { applyMaterialTheme } from '../core/monet.js';
 import { rgbToHsl, hslToHex, hexToRgb } from '../core/color.js';
@@ -11,19 +12,60 @@ import { setupPanelControls } from './panel.js';
 import { setupColorControls } from './colors.js';
 import { setupKeyboardShortcuts } from './shortcuts.js';
 
+const MODE_LABELS_ZH = {
+  waves: '极简波浪',
+  bento: '灵动色块',
+  ribbons: '丝绸流带',
+  pebbles: '有机圆石',
+  topography: '等高纸艺',
+  prisms: '折纸光棱',
+  arcs: '日出光环',
+  arches: '拱廊叠影',
+  bloom: '层叠花窗',
+  hills: '远山层峦'
+};
+
+function syncSliderFill(slider) {
+  if (!slider) return;
+  const min = Number(slider.min) || 0;
+  const max = Number(slider.max) || 100;
+  const val = Number(slider.value);
+  const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+  slider.style.setProperty('--slider-pct', `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
+}
+
 export function setupControls(state, onStateChange, mockupManager) {
   const history = new HistoryManager(25);
   history.push(state);
   const exportControls = setupExportControls(state);
   const { downloadPNG, copyClipboard } = exportControls;
 
-  // 1. 初始化并联动 Jetpack Compose 动态主题 (DynamicColorScheme)
   function syncTheme() {
     applyMaterialTheme(state.color1, state.isDark);
   }
   syncTheme();
 
-  // 2. 艺术形态模式切换 (Compose SegmentedButton)
+  function syncCanvasHud() {
+    const dot1 = document.getElementById('hudDot1');
+    const dot2 = document.getElementById('hudDot2');
+    const styleLabel = document.getElementById('hudStyleLabel');
+    const metaLabel = document.getElementById('hudMetaLabel');
+    if (dot1) dot1.style.background = state.color1;
+    if (dot2) dot2.style.background = state.color2;
+    if (styleLabel) styleLabel.textContent = MODE_LABELS_ZH[state.artMode] || state.artMode;
+    if (metaLabel) metaLabel.textContent = `${state.targetW} × ${state.targetH}`;
+  }
+
+  function pulseCanvas() {
+    const wrapper = document.getElementById('canvasWrapper');
+    if (!wrapper) return;
+    wrapper.classList.remove('pulse');
+    void wrapper.offsetWidth;
+    wrapper.classList.add('pulse');
+    setTimeout(() => wrapper.classList.remove('pulse'), 240);
+  }
+
+  // 2. 艺术形态模式切换
   const modeTabs = document.querySelectorAll('.m3-segmented-btn');
   modeTabs.forEach(tab => {
     tab.addEventListener('click', () => {
@@ -57,12 +99,9 @@ export function setupControls(state, onStateChange, mockupManager) {
     showToast('已反转壁纸明暗色调', 1200, 'invert_colors');
   }
 
-  const invertColorsBtn = document.getElementById('invertColorsBtn');
-  if (invertColorsBtn) {
-    invertColorsBtn.addEventListener('click', invertWallpaperColors);
-  }
+  document.getElementById('invertColorsBtn')?.addEventListener('click', invertWallpaperColors);
 
-  // 深浅主题切换 (Material Symbols Rounded 图标切换)
+  // 深浅主题切换
   const themeToggleBtn = document.getElementById('themeToggleBtn');
   const themeIcon = document.getElementById('themeIcon');
   if (themeIcon) {
@@ -83,15 +122,21 @@ export function setupControls(state, onStateChange, mockupManager) {
     showToast(state.isDark ? '已切换至深色模式' : '已切换至浅色模式', 1200, state.isDark ? 'dark_mode' : 'light_mode');
   });
 
-  // 5. 滑块控制 (Compose Sliders)
+  // 5. Expressive Sliders + Double-click Reset
   const bandSlider = document.getElementById('bandCountSlider');
   const angleSlider = document.getElementById('angleSlider');
   const curvSlider = document.getElementById('curvSlider');
   const freqSlider = document.getElementById('freqSlider');
   const grainSlider = document.getElementById('grainSlider');
+  const allSliders = [bandSlider, angleSlider, curvSlider, freqSlider, grainSlider];
+
+  function syncAllSliderFills() {
+    allSliders.forEach(syncSliderFill);
+  }
 
   bandSlider.addEventListener('input', (e) => {
     state.bandCount = parseInt(e.target.value, 10);
+    syncSliderFill(bandSlider);
     syncModeControls();
     commitStateChange(false, false);
   });
@@ -102,6 +147,7 @@ export function setupControls(state, onStateChange, mockupManager) {
   angleSlider.addEventListener('input', (e) => {
     state.angle = parseInt(e.target.value, 10);
     document.getElementById('angleVal').textContent = `${state.angle}°`;
+    syncSliderFill(angleSlider);
     commitStateChange(false, false);
   });
   angleSlider.addEventListener('change', () => commitStateChange());
@@ -109,6 +155,7 @@ export function setupControls(state, onStateChange, mockupManager) {
   curvSlider.addEventListener('input', (e) => {
     state.curvature = parseInt(e.target.value, 10) / 100;
     document.getElementById('curvVal').textContent = `${e.target.value}%`;
+    syncSliderFill(curvSlider);
     commitStateChange(false, false);
   });
   curvSlider.addEventListener('change', () => commitStateChange());
@@ -116,6 +163,7 @@ export function setupControls(state, onStateChange, mockupManager) {
   const freqLabels = ['简约单峰 (1x)', '双重流线 (2x)', '自然水波 (3x)'];
   freqSlider.addEventListener('input', (e) => {
     state.harmonics = parseInt(e.target.value, 10);
+    syncSliderFill(freqSlider);
     syncModeControls();
     commitStateChange(false, false);
   });
@@ -124,9 +172,39 @@ export function setupControls(state, onStateChange, mockupManager) {
   grainSlider.addEventListener('input', (e) => {
     state.grain = parseInt(e.target.value, 10) / 100;
     document.getElementById('grainVal').textContent = `${e.target.value}%`;
+    syncSliderFill(grainSlider);
     commitStateChange(false, false);
   });
   grainSlider.addEventListener('change', () => commitStateChange());
+
+  function bindSliderReset(slider, getDefault, applyVal) {
+    const reset = () => {
+      if (slider.disabled) return;
+      const def = getDefault();
+      slider.value = String(def);
+      applyVal(def);
+      syncSliderFill(slider);
+      commitStateChange();
+    };
+    slider.addEventListener('dblclick', reset);
+    const label = document.querySelector(`label[for="${slider.id}"]`);
+    label?.addEventListener('dblclick', reset);
+  }
+
+  bindSliderReset(bandSlider, () => 4, v => { state.bandCount = v; syncModeControls(); });
+  bindSliderReset(angleSlider, () => (state.targetH > state.targetW ? -55 : -35), v => {
+    state.angle = v;
+    document.getElementById('angleVal').textContent = `${v}°`;
+  });
+  bindSliderReset(curvSlider, () => 42, v => {
+    state.curvature = v / 100;
+    document.getElementById('curvVal').textContent = `${v}%`;
+  });
+  bindSliderReset(freqSlider, () => 1, v => { state.harmonics = v; syncModeControls(); });
+  bindSliderReset(grainSlider, () => 0, v => {
+    state.grain = v / 100;
+    document.getElementById('grainVal').textContent = `${v}%`;
+  });
 
   document.getElementById('shadowToggle').addEventListener('change', (e) => {
     state.hasShadow = e.target.checked;
@@ -138,19 +216,20 @@ export function setupControls(state, onStateChange, mockupManager) {
     commitStateChange();
   });
 
-  // 6. 分辨率预设渲染 (Compose Tonal Cards)
+  // 6. 分辨率预设渲染
   const resGrid = document.getElementById('resGrid');
   function refreshResGrid() {
     resGrid.innerHTML = '';
     RESOLUTION_PRESETS.forEach((res) => {
       const btn = document.createElement('button');
+      btn.type = 'button';
       const isThisActive = (state.targetW === res.w && state.targetH === res.h);
       btn.className = `m3-res-card ${isThisActive ? 'active' : ''}`;
       btn.setAttribute('aria-pressed', String(isThisActive));
       btn.dataset.w = res.w;
       btn.dataset.h = res.h;
       btn.innerHTML = `
-        <div class="name">${res.name} <span class="badge">${res.badge}</span></div>
+        <div class="name"><span>${res.name}</span><span class="badge">${res.badge}</span></div>
         <div class="dim">${res.w} × ${res.h}</div>
       `;
       btn.addEventListener('click', () => {
@@ -192,9 +271,21 @@ export function setupControls(state, onStateChange, mockupManager) {
     outputHeightInput.value = width;
     applyOutputDimensions();
   });
+
+  // 造型种子表单与前后步进按钮
+  const seedInput = document.getElementById('seedInput');
+  function stepSeed(delta) {
+    const next = Math.max(0, Math.min(MAX_SEED, (Number(state.seed) || 0) + delta));
+    state.seed = next;
+    seedInput.value = next;
+    commitStateChange();
+  }
+  document.getElementById('prevSeedBtn')?.addEventListener('click', () => stepSeed(-1));
+  document.getElementById('nextSeedBtn')?.addEventListener('click', () => stepSeed(1));
+
   document.getElementById('seedForm').addEventListener('submit', e => {
     e.preventDefault();
-    const seed = Number(document.getElementById('seedInput').value);
+    const seed = Number(seedInput.value);
     if (!Number.isInteger(seed) || seed < 0 || seed > MAX_SEED) {
       showToast(`种子必须为 0 至 ${MAX_SEED} 的整数`, 2500, 'error'); return;
     }
@@ -202,7 +293,7 @@ export function setupControls(state, onStateChange, mockupManager) {
     commitStateChange();
   });
 
-  // 移动端快速比例切换 (手机竖屏 9:20 与 电脑横屏 3:2 互切)
+  // 移动端快速比例切换
   const mobileRatioBtn = document.getElementById('mobileRatioBtn');
   const mobileRatioLabel = document.getElementById('mobileRatioLabel');
 
@@ -228,6 +319,7 @@ export function setupControls(state, onStateChange, mockupManager) {
       state.angle = isPortrait ? -55 : -35;
       angleSlider.value = state.angle;
       document.getElementById('angleVal').textContent = `${state.angle}°`;
+      syncSliderFill(angleSlider);
       updateMobileRatioLabel();
       refreshResGrid();
       commitStateChange(true);
@@ -235,21 +327,51 @@ export function setupControls(state, onStateChange, mockupManager) {
     });
   }
 
-  // 7. 随机造型生成
+  // 7. 随机造型生成 & 奇遇配方 (Expressive Full Remix)
   function randomize() {
     state.seed = Math.floor(Math.random() * 1000000);
-    document.getElementById('seedInput').value = state.seed;
+    seedInput.value = state.seed;
     const isPortrait = state.targetH > state.targetW;
     const baseAngle = isPortrait ? -55 : -35;
     state.angle = baseAngle + Math.floor(Math.random() * 16 - 8);
     angleSlider.value = state.angle;
     document.getElementById('angleVal').textContent = `${state.angle}°`;
+    syncSliderFill(angleSlider);
+    pulseCanvas();
     commitStateChange();
     showToast('已生成全新造型', 1000, 'casino');
   }
 
+  function surpriseRemix() {
+    colorControls.cancelExtraction(true);
+    const otherModes = ART_MODES.filter(m => m !== state.artMode);
+    state.artMode = otherModes[Math.floor(Math.random() * otherModes.length)] || 'bento';
+    const pair = Math.random() < 0.6
+      ? PALETTES[Math.floor(Math.random() * PALETTES.length)]
+      : generateRandomHarmoniousPalette();
+    state.color1 = pair.c1;
+    state.color2 = pair.c2;
+    state.seed = Math.floor(Math.random() * 1000000);
+    state.bandCount = 3 + Math.floor(Math.random() * 4);
+    const isPortrait = state.targetH > state.targetW;
+    state.angle = (isPortrait ? -50 : -30) + Math.floor(Math.random() * 61 - 30);
+    state.curvature = Number((0.28 + Math.random() * 0.44).toFixed(2));
+    state.harmonics = 1 + Math.floor(Math.random() * 3);
+    state.useGradient = Math.random() < 0.72;
+    state.hasShadow = Math.random() < 0.68;
+
+    applySnapshot(snapshotWallpaper(state));
+    history.push(state);
+    updateUndoRedoUI();
+    pulseCanvas();
+    showToast(`奇遇配方：${MODE_LABELS_ZH[state.artMode]}`, 1400, 'shuffle');
+  }
+
   document.getElementById('randomBtn').addEventListener('click', randomize);
   document.getElementById('quickRandomBtn').addEventListener('click', randomize);
+  document.getElementById('surpriseBtn')?.addEventListener('click', surpriseRemix);
+  document.getElementById('quickSurpriseBtn')?.addEventListener('click', surpriseRemix);
+  document.getElementById('wallpaperCanvas')?.addEventListener('dblclick', randomize);
 
   // 8. 撤销 / 重做
   const undoBtn = document.getElementById('undoBtn');
@@ -276,13 +398,15 @@ export function setupControls(state, onStateChange, mockupManager) {
     document.getElementById('shadowToggle').checked = state.hasShadow;
     document.getElementById('gradientToggle').checked = state.useGradient;
 
+    syncAllSliderFills();
     syncModeControls();
     updateMobileRatioLabel();
     refreshResGrid();
     syncOutputFields();
-    document.getElementById('seedInput').value = state.seed;
+    seedInput.value = state.seed;
     colorControls.sync();
     syncTheme();
+    syncCanvasHud();
     onStateChange(true);
     updateUndoRedoUI();
   }
@@ -309,25 +433,46 @@ export function setupControls(state, onStateChange, mockupManager) {
 
   function syncModeControls() {
     const mode = state.artMode;
-    const labels = { waves: '条带数量', pebbles: '圆石数量', topography: '等高线层数',
-      arcs: '光环层数', bloom: '花瓣层数', hills: '山峦层数' };
-    const extra = { waves: 0, pebbles: 1, topography: 2, arcs: 1, bloom: 1, hills: 1 };
+    const labels = {
+      waves: '条带数量', pebbles: '圆石数量', topography: '等高线层数',
+      arcs: '光环层数', bloom: '花瓣层数', hills: '山峦层数',
+      bento: '色块数量', ribbons: '丝带数量', prisms: '折纸层数', arches: '拱门层数'
+    };
+    const extra = {
+      waves: 0, pebbles: 1, topography: 2, arcs: 1, bloom: 1, hills: 1,
+      bento: 2, ribbons: 0, prisms: 1, arches: 1
+    };
     const freqText = {
       waves: freqLabels,
       topography: ['三重起伏', '四重起伏', '五重起伏'],
       bloom: ['六瓣', '八瓣', '十二瓣'],
-      hills: ['平缓', '起伏', '嶙峋']
+      hills: ['平缓', '起伏', '嶙峋'],
+      bento: ['不对称圆角', '圆角与胶囊', '曲奇花章混排'],
+      ribbons: ['舒展单弧', '双叠流纱', '灵动水袖'],
+      prisms: ['极简折面', '晶格折纸', '碎钻棱镜'],
+      arches: ['同心圣殿', '错落画廊', '双生拱影']
     };
     const freqTitles = {
       waves: '起伏频次', topography: '起伏频次',
-      bloom: '花瓣瓣数', hills: '地貌起伏'
+      bloom: '花瓣瓣数', hills: '地貌起伏',
+      bento: '造型语汇', ribbons: '流带律动',
+      prisms: '折面密度', arches: '建筑构图'
     };
     const curvTitles = {
       waves: '流线曲率', pebbles: '鹅卵石曲度', topography: '等高线起伏',
-      arcs: '光环扩散比例', bloom: '花瓣饱满度', hills: '山脊险峻度'
+      arcs: '光环扩散比例', bloom: '花瓣饱满度', hills: '山脊险峻度',
+      bento: '圆角表现力', ribbons: '丝绸摆幅', prisms: '折面落差', arches: '拱顶张力'
     };
-    document.getElementById('bandCountLabel').textContent = labels[mode];
-    document.getElementById('bandCountVal').textContent = state.bandCount + extra[mode];
+    const angleTitles = {
+      waves: '流线倾斜角度',
+      ribbons: '丝带流向角度',
+      prisms: '折棱倾斜角度',
+      bento: '徽章旋转与流向'
+    };
+    const geometryUsesAngle = Boolean(angleTitles[mode]);
+
+    document.getElementById('bandCountLabel').textContent = labels[mode] || '层数';
+    document.getElementById('bandCountVal').textContent = state.bandCount + (extra[mode] ?? 0);
     const curvLabel = document.getElementById('curvLabel');
     if (curvLabel) curvLabel.textContent = curvTitles[mode] || '形状起伏';
     const freqLabel = document.getElementById('freqLabel');
@@ -337,8 +482,8 @@ export function setupControls(state, onStateChange, mockupManager) {
       const idx = Math.max(0, Math.min(2, (state.harmonics || 1) - 1));
       document.getElementById('freqVal').textContent = freqText[mode][idx];
     }
-    document.getElementById('angleLabel').textContent = mode === 'waves' ? '流线倾斜角度' : '渐变方向';
-    angleSlider.disabled = mode !== 'waves' && !state.useGradient;
+    document.getElementById('angleLabel').textContent = angleTitles[mode] || '渐变方向';
+    angleSlider.disabled = !geometryUsesAngle && !state.useGradient;
     angleSlider.closest('.m3-slider-item').classList.toggle('control-disabled', angleSlider.disabled);
   }
 
@@ -361,6 +506,7 @@ export function setupControls(state, onStateChange, mockupManager) {
   function commitStateChange(needsLayoutResize = false, pushHistory = true) {
     colorControls.sync();
     syncModeControls();
+    syncCanvasHud();
     if (needsLayoutResize) syncOutputFields();
     if (pushHistory) {
       history.push(state);
@@ -375,7 +521,7 @@ export function setupControls(state, onStateChange, mockupManager) {
   document.getElementById('mobileRandomBtn').addEventListener('click', randomize);
   document.getElementById('mobilePaletteBtn').addEventListener('click', colorControls.randomize);
 
-  // 11. 桌面挂件透视 (Mockup) 状态联动
+  // 11. 桌面与锁屏挂件透视联动
   const mockupBtn = document.getElementById('toggleMockupBtn');
   const panelMockupBtn = document.getElementById('panelMockupBtn');
 
@@ -385,7 +531,7 @@ export function setupControls(state, onStateChange, mockupManager) {
       btn.classList.toggle('active', isActive);
       btn.setAttribute('aria-pressed', String(isActive));
     });
-    showToast(isActive ? '已开启桌面预览' : '已关闭桌面预览', 1000, 'devices');
+    showToast(isActive ? '已开启挂件预览' : '已关闭挂件预览', 1000, 'devices');
   }
 
   [mockupBtn, panelMockupBtn].filter(Boolean).forEach(btn => btn.setAttribute('aria-pressed', 'false'));
@@ -416,8 +562,14 @@ swww img ~/Pictures/${filename} --transition-type wipe --transition-angle 30 --t
   document.getElementById('copyLinuxConfigBtn')?.addEventListener('click', copyLinuxConfig);
 
   setupKeyboardShortcuts({
-    undo: () => undoBtn?.click(), redo: () => redoBtn?.click(),
-    downloadPNG, copyClipboard, randomize, togglePanel: toggleSheet, toggleMockup,
+    undo: () => undoBtn?.click(),
+    redo: () => redoBtn?.click(),
+    downloadPNG,
+    copyClipboard,
+    randomize,
+    surprise: surpriseRemix,
+    togglePanel: toggleSheet,
+    toggleMockup,
     invertColors: invertWallpaperColors
   });
 
